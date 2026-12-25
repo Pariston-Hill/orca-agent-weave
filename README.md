@@ -1,6 +1,6 @@
 # Agent Weave · 协作织流
 
-[简体中文](README.zh-CN.md) · [Privacy and access](PRIVACY.md) · [Changes](CHANGELOG.md) · [GitHub](https://github.com/Pariston-Hill/orca-agent-weave)
+[简体中文](README.zh-CN.md) · [Quick install](#install-directly-from-a-git-url) · [Privacy and access](PRIVACY.md) · [Changes](CHANGELOG.md) · [GitHub](https://github.com/Pariston-Hill/orca-agent-weave)
 
 **Watch your AI agents branch, work, and merge.**
 
@@ -11,6 +11,18 @@ Agent Weave follows a task live in Orca’s right sidebar. When the lead agent d
 ## Install Agent Weave v1.1.0
 
 Requires **Orca 1.4.318 or later**. The plugin ID is `agent-weave`.
+
+### Install directly from a Git URL
+
+1. Open **Settings → Plugins** in Orca and turn on plugins if needed.
+2. Choose **Add plugin → From a Git URL…** and paste the following address.
+
+   ```text
+   https://github.com/Pariston-Hill/orca-agent-weave#v1.1.0
+   ```
+
+3. Choose **Continue**. Check that the version is `v1.1.0` and the commit starts with `4a20b87`, then choose **Install**.
+4. The plugin runs a worker with full access to your computer. Review the [permissions](PRIVACY.md) and approve only if you trust the publisher and source. Under **Installed**, turn on **Agent Weave · 协作织流**.
 
 ### Community catalog
 

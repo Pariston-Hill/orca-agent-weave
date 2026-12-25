@@ -1,6 +1,6 @@
 # Agent Weave · 协作织流
 
-[English](README.md) · [隐私与权限](PRIVACY.md) · [更新记录](CHANGELOG.md) · [GitHub](https://github.com/Pariston-Hill/orca-agent-weave)
+[English](README.md) · [直接安装](#从-git-url-直接安装) · [隐私与权限](PRIVACY.md) · [更新记录](CHANGELOG.md) · [GitHub](https://github.com/Pariston-Hill/orca-agent-weave)
 
 **看见每一次分派、协作与汇合。**
 
@@ -11,6 +11,18 @@
 ## 安装协作织流 v1.1.0
 
 需要 **Orca 1.4.318 或更高版本**。插件 ID 为 `agent-weave`。
+
+### 从 Git URL 直接安装
+
+1. 打开 Orca 的 **设置 → 插件**，启用插件功能。
+2. 选择 **添加插件 → 从 Git URL 安装**，复制并粘贴下面的地址。
+
+   ```text
+   https://github.com/Pariston-Hill/orca-agent-weave#v1.1.0
+   ```
+
+3. 点击 **继续**，确认版本为 `v1.1.0`、提交以 `4a20b87` 开头，再点击 **安装**。
+4. 插件的后台进程拥有完整访问权限。请先核对[权限说明](PRIVACY.md)，仅在信任发布者和源码时批准。安装后，在 **已安装** 中启用 **Agent Weave · 协作织流**。
 
 ### 从社区目录安装
 
