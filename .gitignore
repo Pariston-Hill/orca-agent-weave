@@ -1,0 +1,17 @@
+node_modules/
+.orca/
+.DS_Store
+Thumbs.db
+.env
+.env.*
+*.db
+*.db-*
+*.sqlite*
+*.jsonl
+*.log
+*.pem
+*.key
+*.zip
+coverage/
+*.local
+*.local.*

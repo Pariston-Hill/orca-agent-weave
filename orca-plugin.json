@@ -1,0 +1,58 @@
+{
+  "manifestVersion": 2,
+  "id": "agent-weave",
+  "name": "Agent Weave · 协作织流",
+  "version": "1.1.0",
+  "description": "Follow AI handoffs in Orca’s sidebar. See tasks branch into color-coded lanes, glow while active, and merge when results return. 在 Orca 侧栏看见每一次分派、协作与汇合。",
+  "author": {
+    "name": "Pariston-Hill",
+    "url": "https://github.com/Pariston-Hill"
+  },
+  "repository": "https://github.com/Pariston-Hill/orca-agent-weave",
+  "license": "MIT",
+  "icon": "assets/icon.png",
+  "cover": {
+    "path": "assets/cover.png",
+    "alt": "Agent Weave · 协作织流 — Codex receives a result from Gemini while Claude tests an offline route planner."
+  },
+  "screenshots": [
+    {
+      "path": "assets/tour-en.png",
+      "alt": "Agent Weave in Orca. Grant local access, follow two active branches and inspect a result returned to Codex. Sample data."
+    },
+    {
+      "path": "assets/tour-zh.png",
+      "alt": "协作织流的中文界面。确认本地读取范围，查看并行分支，展开查看返回给 Codex 的结果。使用示例数据。"
+    }
+  ],
+  "engines": {
+    "orca": ">=1.4.318"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "worker.mjs",
+  "capabilities": [
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "agent:read"
+    }
+  ],
+  "contributes": {
+    "panels": [
+      {
+        "id": "weave",
+        "title": "Agent Weave · 协作织流",
+        "ui": "html",
+        "entry": "panel.html",
+        "whenHidden": "close",
+        "icon": {
+          "mode": "stroke",
+          "viewBox": "0 0 24 24",
+          "path": "M6 6.5V17.5M6 6.5C6 10.5 17 5.2 17 9.75M6 17.5C6 13.5 17 18.8 17 14.25M6 2.25A2.25 2.25 0 1 1 6 6.75A2.25 2.25 0 1 1 6 2.25M6 17.25A2.25 2.25 0 1 1 6 21.75A2.25 2.25 0 1 1 6 17.25M17 9.75A2.25 2.25 0 1 1 17 14.25A2.25 2.25 0 1 1 17 9.75"
+        }
+      }
+    ]
+  }
+}
