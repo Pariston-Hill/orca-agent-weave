@@ -1,5 +1,15 @@
 # Agent Weave · 协作织流 — Release notes / 更新记录
 
+## 1.1.11 · 社区版 / Community release
+
+- 新增「跟随当前聊天」。允许读取后，单屏只显示当前聊天，分屏时各自显示轨迹。新请求沿主线向下延伸，切换模型后仍保留原有节点。向上翻阅时暂停自动滚动。
+- 子节点启动时按接收者标识匹配分派信息。若模型只提供角色或代号，插件可从本轮中文请求提炼简介，无需预先命名。更具体的分派信息可修正推断。
+- 默认保留基础模式。跟随当前聊天、查看本轮步骤和查看本地记录分别授权。新模式按聊天在本机保存精简轨迹。Orca 插件权限保持不变。
+
+- **Follow chat** gives each visible chat its own timeline after approval. New requests extend the same line across model changes. Scrolling up pauses automatic scrolling.
+- Subagents show their assignments at launch when recipient IDs match. A role or code name can be combined with the current Chinese request to infer a brief locally. A more specific assignment can refine it.
+- Basic mode remains the default. Follow chat, current steps and local history each require separate consent. Follow chat saves reduced timelines per chat locally. Orca plugin permissions are unchanged.
+
 ## 1.1.10 · 社区版 / Community release
 
 从 v1.1.0 升级，本版包含下方各候选版的改动。新增并行和嵌套子智能体的细线分支、分阶段汇回、运行呼吸灯、动效开关和可选的 Windows 后台委派。保留工作区识别修复。插件权限没有增加。

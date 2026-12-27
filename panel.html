@@ -62,26 +62,26 @@ main {position:relative;overflow:auto;overscroll-behavior:contain;flex:1;scrollb
 .peer .badge {position:static;transform:none;width:26px;height:26px;flex:none}
 .peer .copy {flex:1}
 .peer .text {font-size:12px;margin-top:2px;-webkit-line-clamp:1}
-#timeline {position:relative;--left:clamp(25px,9vw,39px);--gut:clamp(28px,8vw,36px);--size:clamp(32px,10vw,38px);--row:clamp(79px,22vw,92px);padding:5px 0 12px}
-#rails {position:absolute;inset:0;pointer-events:none;overflow:visible}
-#rails path {fill:none;stroke-linecap:round;stroke-width:2.7;opacity:.94;transition:stroke-width .32s,filter .38s,opacity .32s}
-#rails path[data-live="1"] {
+.timeline {position:relative;--left:clamp(25px,9vw,39px);--gut:clamp(28px,8vw,36px);--size:clamp(32px,10vw,38px);--row:clamp(79px,22vw,92px);padding:5px 0 12px}
+.rails {position:absolute;inset:0;pointer-events:none;overflow:visible}
+.rails path {fill:none;stroke-linecap:round;stroke-width:2.7;opacity:.94;transition:stroke-width .32s,filter .38s,opacity .32s}
+.rails path[data-live="1"] {
   opacity:calc(.32 + .68 * var(--aw-breath,1));stroke-width:3.5;transition-property:stroke-width,filter;
   filter:saturate(1.45) drop-shadow(0 0 2px color-mix(in srgb,currentColor 75%,transparent))
     drop-shadow(0 0 6px color-mix(in srgb,currentColor 64%,transparent))
 }
-#rails path[data-subagent="1"] {stroke-width:1.4}
-#rails path[data-subagent="1"][data-live="1"] {
+.rails path[data-subagent="1"] {stroke-width:1.4}
+.rails path[data-subagent="1"][data-live="1"] {
   stroke-width:1.9;
   filter:drop-shadow(0 0 2px color-mix(in srgb,currentColor 65%,transparent))
     drop-shadow(0 0 5px color-mix(in srgb,currentColor 43%,transparent))
 }
-#timeline[data-motion="on"] #rails .new {
+.timeline[data-motion="on"] .rails .new {
   stroke-dasharray:1 1;animation:weave .72s cubic-bezier(.31,.06,.29,.96) both
 }
 @keyframes weave {from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-#timeline[data-motion="on"] .arrive .badge {animation:bloom .33s cubic-bezier(.24,.68,.26,1) var(--arrive,450ms) both}
-#timeline[data-motion="on"] .arrive .copy {animation:arrive .34s ease-out calc(var(--arrive,450ms) + 90ms) both}
+.timeline[data-motion="on"] .arrive .badge {animation:bloom .33s cubic-bezier(.24,.68,.26,1) var(--arrive,450ms) both}
+.timeline[data-motion="on"] .arrive .copy {animation:arrive .34s ease-out calc(var(--arrive,450ms) + 90ms) both}
 @keyframes bloom {from{opacity:0;transform:translate(-50%,-50%) scale(.58)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 @keyframes arrive {from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 .item {--node-ink:var(--blue);--ink:var(--node-ink);--x:calc(var(--left) + var(--lane)*var(--space));--tx:calc(var(--left) + var(--indent)*var(--space) + var(--gut));position:relative}
@@ -148,10 +148,10 @@ summary:hover .copy,[open] .copy {background:var(--surface);box-shadow:0 0 0 6px
 /* A shared pulse clock survives every progress update and all lane changes. */
 @property --aw-breath {syntax:"<number>";inherits:true;initial-value:1}
 @keyframes pulse {0%,100%{--aw-breath:0}50%{--aw-breath:1}}
-#timeline[data-motion="on"][data-active="yes"] {animation:pulse 1.6s ease-in-out infinite}
-#timeline[data-motion="off"] {--aw-breath:.63}
-#timeline[data-motion="off"] #rails path {transition:none}
-#timeline[data-motion="off"] .working .badge:after {display:none}
+.timeline[data-motion="on"][data-active="yes"] {animation:pulse 1.6s ease-in-out infinite}
+.timeline[data-motion="off"] {--aw-breath:.63}
+.timeline[data-motion="off"] .rails path {transition:none}
+.timeline[data-motion="off"] .working .badge:after {display:none}
 .subagent.worker summary {min-height:var(--row)}
 .subagent.worker .badge {width:calc(var(--size) - 4px);height:calc(var(--size) - 4px)}
 .subagent.working .badge:before {inset:-3px;box-shadow:0 0 11px 5px color-mix(in srgb,currentColor 62%,transparent)}
@@ -183,19 +183,36 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
 #latest {position:fixed;right:12px;bottom:12px;display:flex;align-items:center;gap:4px;background:var(--base);border:1px solid var(--edge);box-shadow:0 2px 10px #0002;font-size:12px;padding:5px 9px;border-radius:16px}
 @media(max-width:270px) {
   header {padding-inline:8px;gap:4px}
-  #timeline {--left:20px;--gut:24px;--size:28px;--row:78px}
+  .timeline {--left:20px;--gut:24px;--size:28px;--row:78px}
   .agent {font-size:14px}.text {font-size:12px}.reveal {display:none}
   .fork .badge:after,.join .badge:after {display:none}.details {padding:7px}
 }
 #motion {color:var(--muted);padding:5px;display:grid;place-items:center;flex:none}
 #motion[data-paused="yes"] {color:var(--blue)}
 #motion[data-paused="no"] .play,#motion[data-paused="yes"] .pause {display:none}
+main[data-current="yes"] {min-height:0;flex:1;display:flex;flex-direction:column;overflow:auto;scrollbar-width:thin}
+.track {display:flex;flex-direction:column;position:relative;flex:1 1 0;min-height:min(125px,40vh)}
+.track + .track {border-top:1px solid var(--edge)}
+.track h2 {margin:0;display:flex;align-items:center;gap:8px;padding:8px 13px;font-size:12px;font-weight:500;line-height:1.5;color:var(--body);background:var(--surface)}
+.track h2 span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track h2 small {flex:none;color:var(--muted);font-size:11px}
+.track[data-focused="yes"] h2 {box-shadow:inset 3px 0 var(--blue)}
+.track[data-focused="yes"] h2 small {color:color-mix(in srgb,var(--blue) 75%,var(--text))}
+.scroll {position:relative;overflow:auto;overscroll-behavior:contain;flex:1;scrollbar-width:thin;scrollbar-color:var(--edge) transparent;overflow-anchor:none}
+.no-activity {font-size:12px;margin:24px 12px;text-align:center;color:var(--muted)}
+.latest {position:absolute;right:12px;bottom:12px;display:flex;align-items:center;gap:4px;background:var(--base);border:1px solid var(--edge);box-shadow:0 2px 10px #0002;font-size:12px;padding:5px 9px;border-radius:16px}
+#subject {font-size:12px;min-width:0;flex:1;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:var(--body)}
+.access-row {flex-wrap:wrap;gap:0 3px}
+#mode-label {margin-right:auto}
+#access #chat-toggle {color:color-mix(in srgb,var(--blue) 73%,var(--text))}
+@media(max-width:320px){#mode-label {width:100%;font-size:11px;margin-top:3px}.access-row {justify-content:flex-start}.access-row button:first-of-type {margin-left:-6px}}
 </style>
 </head>
 <body>
 <header>
   <h1>Agent Weave</h1>
   <select id="session" aria-label="Choose a session" disabled></select>
+  <span id="subject" hidden></span>
   <button type="button" id="language" lang="zh-CN">中文</button>
   <button type="button" id="motion">
     <svg aria-hidden="true" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
@@ -209,6 +226,7 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
 <div id="access">
   <div class="access-row">
     <span id="mode-label"></span>
+    <button type="button" id="chat-toggle" aria-controls="permission" aria-expanded="false" disabled></button>
     <button type="button" id="mode-toggle" aria-controls="permission" aria-expanded="false" disabled></button>
   </div>
   <section id="permission" aria-labelledby="mode-toggle" hidden>
@@ -229,8 +247,8 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
     </svg>
     <b></b><p></p>
   </section>
-  <section id="timeline" hidden>
-    <svg id="rails" width="100%" height="100%" aria-hidden="true"></svg>
+  <section class="timeline" id="timeline" hidden>
+    <svg class="rails" id="rails" width="100%" height="100%" aria-hidden="true"></svg>
     <div id="rows"></div>
   </section>
   <section id="peers" hidden></section>
@@ -247,7 +265,8 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
   const mode=$('#mode-toggle'),permission=$('#permission'),language=$('#language')
   let locale=/^zh(?:-|$)/i.test(globalThis.navigator?.language||'')?'zh':'en'
   const t=(en,zh)=>locale==='zh'?zh:en
-  let detailed=false,stateNames
+  let detailed=false,stateNames,currentChat=false,permissionFor=''
+  const chatToggle=$('#chat-toggle'),subject=$('#subject'),tracks=viewport
   function localize(){
     motionSettings()
     document.documentElement.lang=t('en','zh-CN')
@@ -263,10 +282,25 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
     $('#latest-label').textContent=t('Jump to latest','回到最新')
     $('#mode-label').textContent=detailed?t('Local history on','已启用本地记录'):t('Basic · Orca API only','基础模式 · 仅使用 Orca 接口')
     mode.textContent=detailed?t('Back to basic','返回基础模式'):t('Use local history','查看本地记录')
-    mode.disabled=!workspace
+    chatToggle.hidden=!currentChat&&detailed
+    chatToggle.textContent=currentChat?t('Back to basic','返回基础模式'):t('Follow chat','跟随当前聊天')
+    picker.hidden=currentChat
+    subject.hidden=!currentChat
+    viewport.dataset.current=currentChat?'yes':'no'
+    if(currentChat){
+      $('#mode-label').textContent=t('Current chat','当前聊天')
+      mode.textContent=detailed?t('Hide steps','收起本轮步骤'):t('Show steps','查看本轮步骤')
+    }
+    chatToggle.disabled=mode.disabled=!workspace||checking
     $('#explanation').textContent=t(
       'To show detailed steps, Agent Weave reads session records for this workspace from the local Orca database and linked Codex and Claude logs. It never uploads data or changes messages. Access ends when you leave this workspace or close the panel.',
       '为显示详细步骤，协作织流会读取本机 Orca 数据库中当前工作区的会话记录，以及关联的 Codex 和 Claude 日志。数据只在本机处理，不上传，也不会修改消息。离开当前工作区或关闭面板后，授权自动失效。')
+    if(permissionFor==='chat')$('#explanation').textContent=t(
+      "Follow visible chats using this workspace’s local Orca layout, current requests and assignments. Short titles, times and status are saved on this computer. Provider logs are not read. Access ends when you leave the workspace or hide the panel.",
+      '允许读取本机 Orca 的分屏布局、可见聊天的当前请求和分派信息。短标题、时间和状态保存在本机。不读取其他客户端的会话日志。离开工作区或隐藏侧栏后授权失效。')
+    else if(currentChat)$('#explanation').textContent=t(
+      'Show steps and replies for the current turn of each visible chat in Orca. Access ends when you leave the workspace or hide the panel.',
+      '允许显示当前可见聊天在 Orca 中本轮的步骤和回复。离开工作区或隐藏侧栏后授权失效。')
     $('#allow').textContent=t('Allow access','允许读取')
     $('#cancel').textContent=t('Cancel','取消')
     stateNames=new Map(Object.entries(t(
@@ -781,6 +815,7 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
   function reducedMotion(){return motionOverride??Boolean(media?.matches)}
   function motionSettings(){
     const paused=reducedMotion(),button=$('#motion')
+    for(const track of visible.values())track.setMotion(paused)
     timeline.dataset.motion=paused?'off':'on'
     button.dataset.paused=paused?'yes':'no'
     button.title=paused?t('Enable motion','开启动效'):t('Pause motion','暂停动效')
@@ -841,6 +876,8 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
     updateLatest()
   }
   function message(heading,text=''){
+    clearTracks()
+    subject.textContent=subject.title=''
     if(!empty.hidden && $('#empty b').textContent===heading && $('#empty p').textContent===text)return
     empty.hidden=false;timeline.hidden=true;latest.hidden=true;plan=null;shown=null;lastTree=''
     timeline.dataset.active='no'
@@ -1148,6 +1185,547 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
       key:prior?.key||'turn-'+(++turnNumber)}
     return {...root,task:task||(active(root)?t('Processing your request','正在处理当前请求'):t('Current request','本轮请求')),mainLine:ordinary.key}
   }
+  // Split chats have independent scroll positions, link identities and expansion state.
+  function createTrack(saved){
+    // Provider names and generic status captions are not task descriptions.
+    function description(node){
+      const {name}=provider(node.agent)
+      const generic=/^(当前任务|正在处理当前请求|本轮请求|current task|processing your request|current request|agent|AI|协作任务|Codex 子任务|Codex subtask)[。.…]*$/i
+      return [node.assignment,node.brief,node.task,node.title,node.summary,list(node.steps).at(-1)?.text].map(compact)
+        .find(label=>label&&!generic.test(label)&&![name,node.agent].some(n=>compact(n).toLowerCase()===label.toLowerCase()))||''
+    }
+    function data(node){
+      return {
+        ...node,...provider(node.agent),
+        task:description(node),summary:compact(node.summary),
+        state:stateNames.has(node.state)?node.state:'unknown',
+        steps:list(node.steps).filter(s=>clean(s?.text)),
+        children:list(node.children).filter(Boolean)
+      }
+    }
+    const element=el('section','track'), heading=el('h2'), position=el('small'), title=el('span')
+    heading.append(position,title)
+    const viewport=el('div','scroll'),timeline=el('section','timeline'),rows=el('div','rows')
+    const rails=document.createElementNS(NS,'svg')
+    rails.setAttribute('class','rails')
+    rails.setAttribute('width','100%')
+    rails.setAttribute('height','100%')
+    rails.setAttribute('aria-hidden','true')
+    const latest=el('button','latest',t('↓ Jump to latest','↓ 回到最新')), waiting=el('p','no-activity',t('Waiting for a task in this chat','等待当前聊天开始任务'))
+    latest.type='button'
+    latest.hidden=true
+    timeline.append(rails,rows)
+    viewport.append(timeline,waiting)
+    element.append(heading,viewport,latest)
+    const expanded=new Set(),fullHistory=new Set()
+    let autoOpened=''
+    function populate(container,item){
+      const node=item.node
+      container.replaceChildren()
+      const stamp=item.step?time(item.step.at):[time(node.started),time(node.ended)].filter(Boolean).join(' – ')
+      const meta=item.step?stamp:[stamp,duration(node),stateNames.get(node.state)].filter(Boolean).join(' · ')
+      if(meta)container.append(el('div','meta',meta))
+      if(item.step){ container.append(el('p','',item.step.text));return }
+      const task=node.task||t('No task description','暂无任务说明')
+      const label=el('b','',displayName(node)+'  ')
+      const paragraph=el('p')
+      paragraph.append(label,task)
+      container.append(paragraph)
+      if(node.summary&&node.summary!==task)container.append(el('p','',node.summary))
+      const steps=node.steps
+      if(!steps.length)return
+      const limit=fullHistory.has(item.id)?steps.length:6
+      if(steps.length>6){
+        const more=el('button','more',limit<steps.length?t('Show '+(steps.length-limit)+' earlier steps','展开之前的 '+(steps.length-limit)+' 步'):t('Show the last 6 steps','仅看最近 6 步'))
+        more.type='button'
+        more.onclick=()=>{
+          if(fullHistory.has(item.id))fullHistory.delete(item.id)
+          else fullHistory.add(item.id)
+          populate(container,item)
+          container.querySelector('button')?.focus({preventScroll:true})
+          redraw()
+        }
+        container.append(more)
+      }
+      const history=el('ol')
+      for(const s of steps.slice(-limit)){
+        const line=el('li')
+        if(time(s.at))line.append(el('time','',time(s.at)))
+        line.append(s.text)
+        if(node.directStep&&stateNames.has(s.state))line.append(' · '+stateNames.get(s.state))
+        history.append(line)
+      }
+      container.append(history)
+    }
+    // Keep labels stable through polling, including when a late event fills in a start time.
+    const numbers=new Map(),counts=new Map()
+    function ordinal(id,parent,path){
+      const prefix=parent.number?parent.number+'.':''
+      if(!numbers.has(id)){
+        const count=(counts.get(path)||0)+1
+        counts.set(path,count)
+        numbers.set(id,prefix+count)
+      }
+      return numbers.get(id)
+    }
+    const displayName=node=>node.name+(node.number?' #'+node.number:'')
+    function nativeColor(node,parent,number){
+      if(node.key!==parent.key&&node.color!==parent.color)return node.color
+      const colors=['light-dark(#07927c,#52d4b4)','light-dark(#bd4f86,#f599bf)','var(--violet)','var(--blue)','var(--orange)']
+      const choices=colors.filter(c=>c!==parent.color)
+      const parts=number.split('.')
+      return choices[(Number(parts.at(-1))-1+parts.length-1)%choices.length]
+    }
+    // Limit the number of parallel lanes in one group, never the recursion depth.
+    // Native branches fork directly from the parent rail without a duplicate task row.
+    function makePlan(turns) {
+      const entries=[],links=[]
+      const maxLane=viewport.clientWidth<295?2:3
+      const add=(role,node,lane,id,extra={})=>{
+        const entry={role,node,lane,indent:lane,id:id+'/'+role,...extra}
+        entries.push(entry)
+        return entry
+      }
+      const main={...data(turns[0]),mainLine:true,children:[],steps:[],summary:''}
+      add('begin',main,0,'lead')
+      function descendants(parent,lane,path){
+        const sorted=parent.children.map(raw=>{
+          const child=data(raw)
+          // Only an explicit parent end can close an unreported native lane.
+          // A missed heartbeat by itself never means success or cancellation.
+          if(child.subagent&&terminal(parent)&&!terminal(child)){
+            child.state='closed'
+            child.ended=parent.ended
+          }
+          if(child.state==='closed')child.summary=t('No separate result reported','未单独上报结果')
+          return child
+        })
+        const stages=parent.statusGroup&&!parent.direct
+        if(!stages)sorted.sort((a,b)=>(a.started||0)-(b.started||0))
+        for(let i=0;i<sorted.length;){
+          const first=sorted[i++],native=first.subagent===true
+          const group=[first]
+          const limit=native?maxLane-lane:Math.min(2,maxLane-lane)
+          while(!stages&&i<sorted.length&&group.length<limit){
+            const next=sorted[i]
+            if((next.subagent===true)!==native||next.children.length||(!native&&first.children.length))break
+            const parallel=first.started&&next.started?first.ended>next.started||!terminal(first):
+              native&&!terminal(first)&&!terminal(next)
+            if(!parallel)break
+            group.push(next)
+            i++
+          }
+          const indent=lane+group.length
+          const anchor=entries.at(-1)
+          const jobs=group.map((node,num)=>{
+            const id=path+'/'+(node.id||i+'-'+num)
+            const number=native?ordinal(id,parent,path):''
+            const color=native?nativeColor(node,parent,number):node.key===parent.key?alternate(node.key,id):node.color
+            const branch={...node,color,number}
+            const childLane=indent-num
+            const fork=native||parent.statusGroup?anchor:add('fork',branch,lane,id,{indent,parent})
+            return {id,fork,branch,childLane,num}
+          })
+          for(const j of jobs){
+            const {id,fork,branch,childLane,num}=j
+            const worker=add('worker',branch,childLane,id,{indent,parent})
+            j.worker=worker
+            const live=branch.state==='working'
+            links.push({from:fork,fromLane:lane,to:worker,color:branch.color,key:id+'-out',out:true,live,
+              subagent:native,fan:native||parent.direct?num:0,firstWorker:jobs[0].worker})
+            descendants(branch,childLane,id)
+            j.stop=entries.at(-1)
+            if(j.stop!==worker)links.push({from:worker,to:j.stop,color:branch.color,key:id+'-rail',spine:true,live,subagent:native})
+          }
+          // Return the inner lanes first, so that a completed outer lane never cuts
+          // across its siblings. Ordinary handoffs keep their existing time order.
+          if(native||parent.direct)jobs.reverse()
+          else jobs.sort((a,b)=>(a.branch.ended||Infinity)-(b.branch.ended||Infinity))
+          for(const {branch,id,childLane,stop} of jobs){
+            if(!terminal(branch)&&!branch.advanced)continue
+            const join=add('join',branch,lane,id,{parent,indent,multiple:jobs.length>1})
+            links.push({from:stop,fromLane:childLane,to:join,color:branch.color,key:id+'-in',subagent:native})
+          }
+        }
+      }
+      function leadTask(node,id,extra={}){
+        const from=entries.at(-1)
+        const to=add('task',node,0,id,extra)
+        links.push({from,fromLane:0,to,color:node.color,key:id+'-main',spine:true,live:node.state==='working'})
+        return to
+      }
+      for(const [index,turn] of turns.entries()){
+        const root=data(turn)
+        const path='turn/'+root.id
+        leadTask(root,path,{order:index+1})
+        if(root.direct&&root.before&&root.before!==root.task)
+          leadTask({...root,task:root.before,state:'done',children:[],steps:[],summary:'',leadStep:true},path+'/before')
+        const start=entries.at(-1)
+        descendants(root,0,path)
+        const stop=entries.at(-1)
+        if(start!==stop)links.push({from:start,to:stop,color:root.color,key:path+'-spine',spine:true,rail:true})
+        if(root.direct&&root.resume&&root.children.every(terminal)){
+          leadTask({...root,task:root.resume.title,state:root.resume.state,started:root.resume.at,ended:root.resume.ended,
+            children:[],steps:[],summary:'',leadStep:true},path+'/resume/'+root.resume.id)
+        }
+      }
+      return {entries,links,native:numbers.size>0,width:Math.max(1,...entries.map(e=>e.indent)),wide:viewport.clientWidth>=295}
+    }
+    function alternate(key,id){
+      const palette=['var(--violet)','var(--orange)','light-dark(#09957b,#49c5a6)','light-dark(#ce4f8e,#e790c0)']
+      if(key==='gemini')palette[0]='var(--blue)'
+      if(key==='claude')palette[1]='var(--blue)'
+      let index=0
+      for(const c of id)index=(index*31+c.charCodeAt(0))%palette.length
+      return palette[index]
+    }
+    function headline(item,line){
+      const {node,role,parent,multiple}=item
+      const name=n=>el('span','name',displayName(n))
+      const heading=el('strong')
+      if(role==='task'){
+        heading.className='agent'
+        heading.append(el('span','name',node.leadStep?node.name:active(node)?t('Current task','当前任务'):t('Task ','任务 ')+item.order))
+      }
+      else if(role==='fork')heading.append(t('Hand off to ','分派给 '),name(node))
+      else if(role==='join'){
+        if(node.number)heading.append('#'+node.number+' · ')
+        else if(multiple)heading.append(node.name+' · ')
+        if(node.advanced)heading.append(t('Next stage','进入下一阶段'))
+        else if(node.state==='closed')heading.append(t('Back to ','汇回 '),name(parent))
+        else if(parent.statusGroup)heading.append(t('Back to ','回到 '),name(parent),t('',' 主线'))
+        else heading.append(node.state==='failed'?t('Failed, back to ','任务失败，返回 '):node.state==='cancelled'?t('Cancelled, back to ','已取消，返回 '):t('Result to ','结果返回 '),name(parent))
+      } else {
+        heading.className='agent'
+        heading.append(el('span','name',node.name))
+        if(node.number){
+          const tag=el('span','ordinal')
+          tag.append(el('span','kind',t('Subagent ','子智能体 ')),'#'+node.number)
+          heading.append(tag)
+        }
+      }
+      line.append(heading)
+      if(role==='begin'&&!item.only){
+        const leadDone=node.statusGroup&&!node.direct&&node.state==='done'
+        line.append(el('span','status',(node.direct||node.mainLine)?t('Lead','主线'):leadDone?t('Lead · Turn complete','主线 · 本轮已结束'):t('Lead task','主任务')))
+      }
+      else if(role!=='fork'&&role!=='join'){
+        const waiting=node.subagent&&node.state==='unknown'
+        const label=node.advanced?t('Switched','已切换'):waiting?t('Awaiting status','等待回执'):stateNames.get(node.state)
+        line.append(el('span','status',label))
+      }
+    }
+    function caption(item){
+      const {node,role}=item
+      switch(role){
+        case 'task': return node.task
+        case 'begin': return node.task||recent(node)||t('Current task','当前任务')
+        case 'fork': return node.task
+        case 'step': return compact(item.step.text)
+        case 'join': return node.summary||(
+          node.state==='failed'?t('Branch failed','分支执行失败'):node.state==='cancelled'?t('Branch stopped','分支已停止'):node.name+t(' finished the task',' 已完成任务'))
+        case 'worker': return node.task
+        case 'end': return recent(node)||stateNames.get(node.state)
+      }
+    }
+    function buildRow(item){
+      const {node,role,parent,lane,indent,id}=item
+      const junction=role==='fork'||role==='join'
+      const owner=junction?parent:node
+      const name=role==='join'?parent:node
+      const state=(role==='begin'&&!item.only)||junction||role==='step'?'':node.state
+      const details=el('details','item '+role+' '+state+(node.number?' subagent':''))
+      details.style.setProperty('--node-ink',owner.color)
+      details.style.setProperty('--ink',name.color)
+      details.style.setProperty('--lane',String(lane))
+      details.style.setProperty('--indent',String(indent))
+      const summary=el('summary')
+      summary.title=node.task||t('Show or hide task details','展开或收起任务详情')
+      const mark=badge(owner)
+      mark.title=displayName(owner)
+      const copy=el('div','copy'),line=el('div','line')
+      if(role!=='step')headline(item,line)
+      if(role!=='step'){
+        const chevron=el('span','reveal','›')
+        chevron.setAttribute('aria-hidden','true')
+        line.append(chevron)
+        copy.append(line)
+      }
+      const text=role==='begin'&&node.mainLine?'':caption(item)
+      if(text)copy.append(el('div','text',text))
+      if(role==='worker'&&node.summary&&node.task&&node.task!==node.summary&&!terminal(node)){
+        copy.append(el('div','text',node.summary))
+      }
+      summary.append(mark,copy)
+      const container=el('div','details')
+      details.append(summary,container)
+      if(expanded.has(id)){details.open=true;populate(container,item)}
+      details.ontoggle=()=>{
+        if(!details.isConnected || details.open===expanded.has(id))return
+        if(details.open){expanded.add(id);populate(container,item)}
+        else{expanded.delete(id);fullHistory.delete(id);container.replaceChildren()}
+        redraw()
+      }
+      item.element=details
+      item.mark=mark
+      item.summary=summary
+      return details
+    }
+    let plan=null,lastTree='',currentTurns=[],follow=saved.follow
+    function redraw(animate=false,initial=false){
+      if(!plan||!timeline.clientWidth)return
+      const width=timeline.clientWidth
+      // Reserve room for the task first. Deep trees keep a separate axis for
+      // every ancestor, even in a narrow sidebar.
+      const compact=plan.native||plan.width>3
+      const room=compact?width-Math.min(80,width*.19)-Math.min(222,width*.51):width-162
+      const minSpace=compact?(width<271?19:width<350?23:26):28
+      const space=Math.min(66,Math.max(minSpace,Math.min(width*.17,room/Math.max(1,plan.width))))
+      timeline.style.setProperty('--space',space+'px')
+      const margin=plan.entries[0].mark.offsetLeft
+      for(const item of plan.entries){
+        item.y=item.element.offsetTop+item.summary.offsetHeight/2
+        item.x=item.mark.offsetLeft
+      }
+      const byKey=new Map(Array.from(rails.children,p=>[p.dataset.key,p]))
+      const keys=new Set()
+      const pathNodes=[]
+      const tick=clockMs()
+      const motion=animate&&!reducedMotion()
+      let lastReturn=0
+      const ease={duration:340,easing:'cubic-bezier(.22,.62,.32,1)'}
+      // Keep existing marks aligned when a new sibling needs a lane.
+      for(const item of plan.entries){
+        const old=item.before
+        if(motion&&old&&item.summary.animate&&(old.x!==item.x||old.y!==item.y)){
+          item.summary.animate([{transform:'translate('+(old.x-item.x)+'px,'+(old.y-item.y)+'px)'},
+            {transform:'translate(0,0)'}],ease)
+        }
+        item.before=null
+      }
+      for(const link of plan.links){
+        const {from,to,key,spine,color}=link
+        const x0=link.fromLane!=null?margin+link.fromLane*space:from.x
+        // Stagger simultaneous forks along the parent and keep each curve clear
+        // of the first worker icon, even if the preceding details are expanded.
+        const shift=link.fan?link.fan*Math.min(18,(link.firstWorker.y-from.y)/5):0
+        const y0=from.y+shift,y1=to.y,x1=to.x
+        const len=Math.min(113,(link.fan?link.firstWorker.y:y1)-y0),k=len*.62
+        const start=link.out?y0:y1-len,end=start+len
+        const d=spine?'M'+x0+' '+y0+'V'+y1:
+          'M'+x0+' '+y0+'V'+start+'C'+x0+' '+(start+k)+' '+x1+' '+(end-k)+' '+x1+' '+end+'V'+y1
+        let path=byKey.get(key)
+        if(!path){
+          path=document.createElementNS(NS,'path')
+          path.dataset.key=key
+          path.setAttribute('pathLength','1')
+          // A work transition may be the very first snapshot of a new flow.
+          // Draw only new work on initial open. Retained history stays still.
+          const fresh=motion&&!saved.seen.has(key)&&(!initial||link.live)
+          if(fresh&&!link.rail){
+            const anchor=Math.max(0,(from.ready||0)-tick)
+            const delay=Math.round(Math.min(2600,Math.max(anchor,link.out?0:lastReturn))+(link.fan||0)*235)
+            const travel=Math.round(Math.min(875,625+Math.max(0,y1-y0-78)*.95))
+            path.setAttribute('class','new')
+            path.style.animationDelay=delay+'ms'
+            path.style.animationDuration=travel+'ms'
+            if(!spine||to.role==='task'){
+              to.appear=tick+delay+Math.round(travel*.77)
+              to.ready=tick+delay+Math.round(travel*.91)
+              if(!link.out)lastReturn=delay+205
+            }
+          }
+        }
+        path.dataset.live=link.live?'1':'0'
+        path.dataset.subagent=link.subagent?'1':'0'
+        path.style.color=color
+        path.style.stroke=color
+        const prior=Number(path.dataset.bottom)
+        const shape=path.getAttribute?.('d')
+        path.setAttribute('d',d)
+        if(motion&&!spine&&shape&&shape!==d&&path.animate){
+          path.animate([{d:'path("'+shape+'")'},{d:'path("'+d+'")'}],ease)
+        }
+        if(spine){
+          path.dataset.bottom=String(y1)
+          // The lead grows below its last visible junction. Do not erase old rails.
+          if(motion&&path.animate){
+            const base=shape&&prior>y0?prior:y1
+            if(y1>base+2){
+              const offset=(y1-base)/(y1-y0)
+              path.animate([{strokeDasharray:'1 1',strokeDashoffset:String(offset)},
+                {strokeDasharray:'1 1',strokeDashoffset:'0'}],{duration:Math.min(1100,460+(y1-base)*.84),easing:'ease-out'})
+            }
+          }
+        }
+        pathNodes.push(path)
+        keys.add(key)
+      }
+      if(motion)for(const item of plan.entries){
+        if(!item.reused&&item.appear&&item.appear+460>tick){
+          item.element.className+=' arrive'
+          item.element.style.setProperty('--arrive',Math.round(item.appear-tick)+'ms')
+        }
+      }
+      for(const [key,path] of byKey)if(!keys.has(key))path.remove()
+      pathNodes.forEach((path,i)=>{if(rails.children[i]!==path)rails.insertBefore(path,rails.children[i]||null)})
+      for(const key of keys)saved.seen.add(key)
+    }
+    function setMotion(paused){
+      timeline.dataset.motion=paused?'off':'on'
+      if(paused){
+        for(const path of rails.children){
+          path.setAttribute('class','')
+          for(const a of path.getAnimations?.()||[])a.cancel()
+        }
+        for(const row of plan?.entries||[]){
+          row.element.classList?.remove('arrive')
+          for(const a of row.summary.getAnimations?.()||[])a.cancel()
+        }
+      }
+    }
+    function nearBottom(){return viewport.scrollHeight-viewport.clientHeight-viewport.scrollTop<3}
+    function updateLatest(){latest.hidden=!plan||nearBottom()}
+    function restorePosition(top){
+      viewport.scrollTop=follow?viewport.scrollHeight:top
+      updateLatest()
+    }
+    latest.addEventListener('click',()=>{follow=true;restorePosition(0)})
+    viewport.addEventListener('scroll',()=>{
+      follow=nearBottom()
+      updateLatest()
+    },{passive:true})
+
+    // Only replace rows whose displayed data changed. Existing summary nodes
+    // and SVG paths stay mounted as the next turn extends the rail.
+    function rowKey(row){
+      const {children,...node}=row.node
+      const p=row.parent
+      return JSON.stringify([node,row.lane,row.indent,row.order,row.multiple,
+        p?.name,p?.number,p?.color,p?.statusGroup])
+    }
+    function render(turns,resizing=false){
+      currentTurns=turns
+      const tree=JSON.stringify(turns)
+      if(!resizing&&lastTree===tree)return
+      const scrollTop=plan?viewport.scrollTop:saved.top
+      const focus=plan?.entries.find(i=>i.summary===document.activeElement)?.id
+      timeline.hidden=!turns.length
+      waiting.hidden=!!turns.length
+      if(!turns.length){
+        lastTree=tree
+        plan=null
+        rows.replaceChildren();rails.replaceChildren()
+        timeline.dataset.active='no'
+        updateLatest()
+        return
+      }
+      const initial=!plan
+      const oldRows=new Map(plan?.entries.map(row=>[row.id,row]))
+      plan=makePlan(turns)
+      // The detail toggle explicitly requests current steps. Expand that turn
+      // once without reopening it on every status poll if the user closes it.
+      const current=turns.at(-1)
+      if(detailed&&autoOpened!==current.id&&(list(current.steps).length||current.summary)){
+        expanded.add('turn/'+current.id+'/task')
+        autoOpened=current.id
+      }
+      timeline.dataset.active=plan.entries.some(e=>e.node.state==='working'&&(e.role==='task'||e.role==='worker'))?'yes':'no'
+      for(const row of plan.entries){
+        const prev=oldRows.get(row.id)
+        row.key=rowKey(row)
+        if(prev){
+          row.before=prev
+          row.appear=prev.appear
+          row.ready=prev.ready
+          if(prev.key===row.key){
+            row.reused=true
+            row.element=prev.element;row.mark=prev.mark;row.summary=prev.summary
+          }
+          oldRows.delete(row.id)
+        }
+        if(!row.reused){
+          buildRow(row)
+          prev?.element.remove()
+        }
+      }
+      for(const prev of oldRows.values())prev.element.remove()
+      plan.entries.forEach(({element},i)=>{
+        if(rows.children[i]!==element)rows.insertBefore(element,rows.children[i]||null)
+      })
+      redraw(!resizing,initial)
+      if(focus)plan.entries.find(i=>i.id===focus)?.summary.focus({preventScroll:true})
+      restorePosition(scrollTop)
+      lastTree=tree
+    }
+    const observer=new ResizeObserver(()=>{
+      if(!plan)return
+      if(plan.wide!==(viewport.clientWidth>=295))render(currentTurns,true)
+      else redraw()
+      restorePosition(viewport.scrollTop)
+    })
+    observer.observe(viewport)
+    observer.observe(timeline)
+    setMotion(reducedMotion())
+    return {
+      element,setMotion,
+      update(pane,index,split,focused){
+        heading.hidden=!split
+        element.dataset.focused=focused?'yes':'no'
+        const label=compact(pane.title)||provider(pane.agent).name
+        element.setAttribute('aria-label',label)
+        if(split){
+          position.textContent=compact(pane.position)||t('Pane ','分屏 ')+(index+1)
+          if(title.textContent!==label)title.textContent=label
+          heading.title=label
+        }
+        render(list(pane.turns).filter(turn=>turn?.id))
+      },
+      dispose(){
+        saved.top=viewport.scrollTop
+        saved.follow=follow
+        observer.disconnect()
+        element.remove()
+      }
+    }
+  }
+
+  const visible=new Map(),positions=new Map()
+  function clearTracks(){
+    for(const track of visible.values())track.dispose()
+    visible.clear()
+  }
+  function showTracks(panes,focused){
+    const ids=new Set(panes.map(p=>p.id))
+    for(const [id,track] of visible)if(!ids.has(id)){
+      track.dispose()
+      visible.delete(id)
+    }
+    empty.hidden=true
+    subject.textContent=panes.length>1?panes.length+t(' panes',' 个分屏'):compact(panes[0].title)||provider(panes[0].agent).name
+    subject.title=subject.textContent
+    for(const [i,pane] of panes.entries()){
+      if(!visible.has(pane.id)){
+        if(!positions.has(pane.id))positions.set(pane.id,{seen:new Set(),top:0,follow:true})
+        visible.set(pane.id,createTrack(positions.get(pane.id)))
+      }
+      const track=visible.get(pane.id)
+      // The empty-state block is the first child of main.
+      if(tracks.children[i+1]!==track.element)tracks.insertBefore(track.element,tracks.children[i+1]||null)
+    }
+    panes.forEach((pane,i)=>visible.get(pane.id).update(pane,i,panes.length>1,pane.id===focused))
+  }
+  function showCurrent(snapshot){
+    note(clean(snapshot.notice))
+    const panes=list(snapshot.panes).filter(p=>p?.id)
+    if(!panes.length){
+      message(t('No visible chats','暂无可见聊天'),t('Open a chat to follow its tasks.','打开聊天后，轨迹会自动跟随。'))
+      return 1000
+    }
+    showTracks(panes,snapshot.focusedPaneId)
+    const running=node=>node&&(active(node)||active(node.resume||{})||list(node.children).some(running))
+    return panes.some(p=>list(p.turns).some(running))?500:1000
+  }
   function drawSnapshot(snapshot){
     const sessions=list(snapshot.sessions)
     const flows=workspace&&!unkeyed?directChoices(snapshot.liveRuns):[]
@@ -1210,12 +1788,18 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
   let workspace,manual='',generation=0,busy=false,again=false,timeout=null,refreshContext=true
   let unkeyed=false,checking=false
   const connected=Boolean(window.orca?.plugin?.request)
-  function showPermission(open){
+  function showPermission(open,target=''){
+    permissionFor=open?target:''
     permission.hidden=!open
-    mode.setAttribute('aria-expanded',String(open))
+    permission.setAttribute('aria-labelledby',target==='chat'?'chat-toggle':'mode-toggle')
+    mode.setAttribute('aria-expanded',String(open&&target!=='chat'))
+    chatToggle.setAttribute('aria-expanded',String(open&&target==='chat'))
+    if(open)localize()
   }
   // Invalidate pending reads and remove the previous workspace's data synchronously.
-  function resetView(){
+  function resetView(keepPositions=false){
+    clearTracks()
+    if(!keepPositions)positions.clear()
     ordinary=null
     directRuns.clear()
     if(directKey(manual))manual=''
@@ -1232,9 +1816,10 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
   }
   function setWorkspace(id,limited=false){
     checking=false
-    if(workspace===id&&unkeyed===limited){mode.disabled=!id;return}
+    if(workspace===id&&unkeyed===limited){chatToggle.disabled=mode.disabled=!id;return}
     unkeyed=limited
     workspace=id
+    currentChat=false
     manual=''
     detailed=false
     resetView()
@@ -1242,7 +1827,7 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
   function setDetailed(enabled){
     detailed=enabled
     manual=''
-    resetView()
+    resetView(currentChat)
     mode.focus()
     wake()
   }
@@ -1251,17 +1836,33 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
     resetView()
     if(connected)wake()
   })
+  function setCurrent(enabled){
+    currentChat=enabled
+    detailed=false
+    manual=''
+    resetView()
+    chatToggle.focus()
+    wake()
+  }
+  chatToggle.addEventListener('click',()=>{
+    if(checking||!workspace||chatToggle.hidden)return
+    if(currentChat)setCurrent(false)
+    else showPermission(permissionFor!=='chat','chat')
+  })
   mode.addEventListener('click',()=>{
     if(checking||!workspace)return
     if(detailed)setDetailed(false)
-    else showPermission(permission.hidden)
+    else showPermission(permissionFor!=='steps','steps')
   })
   $('#allow').addEventListener('click',()=>{
-    if(!checking&&workspace&&!permission.hidden)setDetailed(true)
+    if(checking||!workspace||permission.hidden)return
+    if(permissionFor==='chat')setCurrent(true)
+    else if(permissionFor==='steps')setDetailed(true)
   })
   function dismiss(){
+    const control=permissionFor==='chat'?chatToggle:mode
     showPermission(false)
-    mode.focus()
+    control.focus()
   }
   $('#cancel').addEventListener('click',dismiss)
   document.addEventListener('keydown',event=>{
@@ -1275,7 +1876,7 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
   async function sync(){
     if(document.hidden || busy)return
     busy=true
-    let serial=generation
+    let serial=generation,delay=currentChat?1000:2000
     try{
       if(refreshContext||!workspace){
         const ctx=await orca.host.call('workspace.readContext',{})
@@ -1296,7 +1897,8 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
       }
       if(!workspace&&!unkeyed)return
       const input={workspaceId:workspace,locale,detailed:!!workspace&&detailed}
-      if(manual&&!directKey(manual)&&!manual.startsWith('stages:'))input.sessionId=manual
+      if(currentChat)input.currentChat=true
+      else if(manual&&!directKey(manual)&&!manual.startsWith('stages:'))input.sessionId=manual
       const snapshot=await orca.plugin.request('snapshot',input,{timeoutMs:12000})
       if(serial!==generation)return
       if(!snapshot || typeof snapshot!=='object')throw new Error('empty')
@@ -1312,17 +1914,18 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
         manual=''
         resetView()
       }
-      drawSnapshot(snapshot)
+      if(currentChat)delay=showCurrent(snapshot)
+      else drawSnapshot(snapshot)
     }catch{
       if(serial!==generation)return
       if(checking||refreshContext||unkeyed||detailed)setWorkspace(undefined)
       refreshContext=true
-      if(plan)note(t('Showing the last update while we retry.','更新暂时中断，正在重试。当前显示上次记录。'))
+      if(plan||visible.size)note(t('Showing the last update while we retry.','更新暂时中断，正在重试。当前显示上次记录。'))
       else message(t('Timeline unavailable','暂时无法读取任务记录'),t('Retrying automatically. You can also refresh above.','正在自动重试。也可以点击右上角刷新。'))
     }finally{
       busy=false
       clearTimeout(timeout)
-      if(!document.hidden)timeout=setTimeout(sync,again?0:2000)
+      if(!document.hidden)timeout=setTimeout(sync,again?0:delay)
       again=false
     }
   }
@@ -1343,7 +1946,7 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
       clearTimeout(timeout)
       generation++
       showPermission(false)
-      if(detailed||directRuns.size){detailed=false;manual='';resetView()}
+      if(currentChat||detailed||directRuns.size){currentChat=detailed=false;manual='';resetView()}
     }else{refreshContext=true;wake()}
   })
   const observer=new ResizeObserver(()=>{
@@ -1369,7 +1972,7 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
   // snapshot rather than guessing the provider from a model name or event.
   try{
     orca.on('agent.status.changed',()=>{
-      if(!document.hidden&&!detailed)wake()
+      if(!document.hidden&&(!detailed||currentChat))wake()
     })
   }catch{/* Older hosts still have the periodic refresh. */}
   orca.on('workspace.changed',({context})=>{
@@ -1379,7 +1982,7 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
       // but keep selection/consent only if the worker confirms the same key.
       generation++
       checking=true;refreshContext=true
-      showPermission(false);mode.disabled=true
+      showPermission(false);chatToggle.disabled=mode.disabled=true
       options([],'');note('')
       message(t('Checking workspace…','正在确认工作区'))
       wake()
@@ -1387,7 +1990,7 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
       refreshContext=!id
       setWorkspace(id)
       wake()
-    }else if(!detailed)wake()
+    }else if(currentChat||!detailed)wake()
   })
   wake()
 })()

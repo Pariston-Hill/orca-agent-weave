@@ -8,11 +8,11 @@ Agent Weave follows a task live in Orca’s right sidebar. When the lead agent d
 
 ![Agent Weave in the Orca sidebar with a completed Gemini task and Claude still working](assets/cover.png)
 
-Auto-follow refreshes on Orca agent status events. A new independent Codex task can replace a finished flow before its title arrives. Work delegated by Antigravity remains a branch. Selecting a model in the composer alone can leave the previous graph visible until Orca reports new agent activity. Use the top menu to select a listed session.
+**New in 1.1.11.** Choose **Follow chat → Allow access** to see each visible chat on its own timeline. For requests in Chinese, Agent Weave can show a Chinese summary as soon as the subagent starts, even when the model supplies only a role or code name.
 
 ## Install Agent Weave
 
-**Version 1.1.10** · [Download the plugin](https://github.com/Pariston-Hill/orca-agent-weave/releases/download/v1.1.10/orca-agent-weave-v1.1.10.zip) · [Release notes](CHANGELOG.md)
+**Version 1.1.11** · [Download the plugin](https://github.com/Pariston-Hill/orca-agent-weave/releases/download/v1.1.11/orca-agent-weave-v1.1.11.zip) · [Release notes](CHANGELOG.md)
 
 Requires **Orca 1.4.318 or later**. The plugin ID is `agent-weave`.
 
@@ -22,28 +22,35 @@ Requires **Orca 1.4.318 or later**. The plugin ID is `agent-weave`.
 2. Choose **Add plugin → From a Git URL…** and paste the following address.
 
    ```text
-   https://github.com/Pariston-Hill/orca-agent-weave#v1.1.10
+   https://github.com/Pariston-Hill/orca-agent-weave#v1.1.11
    ```
 
-3. Choose **Continue**. Check that the version is `v1.1.10`, then choose **Install**.
+3. Choose **Continue**. Check that the version is `v1.1.11`, then choose **Install**.
 4. The plugin runs a worker with full access to your computer. Review the [permissions](PRIVACY.md) and approve only if you trust the publisher and source. Under **Installed**, turn on **Agent Weave · 协作织流**.
 
 ### Community catalog
 
 1. Open **Settings → Plugins** and enable plugins if needed.
 2. If the community source is missing, add `https://github.com/stablyai/orca-community-plugins.git` and set the branch to `main`.
-3. Refresh the catalog and search for **Agent Weave · 协作织流**. If listed, choose **Install**. If Orca asks for **Full Access**, review the publisher, code and [permissions](PRIVACY.md) before granting it. The plugin runs as a trusted worker under your OS account.
+3. Refresh the catalog and search for **Agent Weave · 协作织流**. Choose **Install** or **Update**. New tags appear automatically after the next catalog sync. If you need this version sooner, use the Git URL above. If Orca asks for **Full Access**, review the publisher, code and [permissions](PRIVACY.md) before granting it. The plugin runs as a trusted worker under your OS account.
 
 ### Local install
 
-Extract the 1.1.10 archive. Review the source, then run `orca plugin install . --json` from the directory containing `orca-plugin.json`. Review any access prompt for the version you are installing. No build or dependency installation is required. Substitute your Orca CLI name if needed, usually `orca-ide` on Linux.
+Extract the 1.1.11 archive. Review the source, then run `orca plugin install . --json` from the directory containing `orca-plugin.json`. Review any access prompt for the version you are installing. No build or dependency installation is required. Substitute your Orca CLI name if needed, usually `orca-ide` on Linux.
 
 ## Follow a task
 
-1. Select the branch icon in the right sidebar to open **Agent Weave**. Start a task in Orca. Basic mode shows the agent states and titles Orca reports for the focused workspace.
-2. For additional detail from local conversation records, select **Use local history → Allow access** in a local workspace. This choice is separate from installation permissions.
-3. The panel follows the active chat when Orca provides enough information. Otherwise it shows recent activity. Use the session picker to choose a conversation or an earlier turn.
-4. Choose **Back to basic** to stop reading local records. Switching workspaces, hiding or closing the panel resets access. Use **中文** or **EN** to change languages.
+Open **Agent Weave** from the branch icon in Orca’s right sidebar. Use **中文** or **EN** to switch languages.
+
+- **Basic** is the default. It shows the states and titles Orca reports for the workspace. The session picker and Auto-follow are available here.
+- **Follow chat → Allow access** reads the current request and assignments for visible local chats. The timeline follows the selected tab. Split views have independent timelines. New requests extend the same line across model changes. Scrolling up pauses automatic scrolling until you return to the bottom. Choose **Show steps → Allow access** separately for steps and replies from the current turn.
+- **Use local history → Allow access** lets you pick a session or earlier turn and inspect linked local records. This is a separate choice from Follow chat.
+
+Choose **Back to basic** to stop local conversation access. Switching workspaces, hiding or closing the panel also resets access. See [privacy and access](PRIVACY.md) for the data each mode uses.
+
+### How subagents get a description in Follow chat
+
+You can ask a subagent to double-check a result without giving it a name. Agent Weave uses the recipient ID to match the subagent to its assignment. If only a role or code name is available, the plugin can infer a description locally from the current request. This summary may be imprecise and can change when the assignment arrives. Missing or filtered information may leave only a status or role.
 
 ![Sample screens for local access, parallel assignments and an expanded result](assets/tour-en.png)
 
@@ -65,7 +72,7 @@ Each new curve grows from its parent. When the line reaches the next node, its i
 
 The active line, node halo and status dot brighten and dim together every 1.6 seconds. When the task ends, the pulse stops and the branch returns to its parent. By default the panel respects the system’s reduced motion setting. Use the button beside Refresh to turn motion on or pause it. Closing the panel resets that choice.
 
-## Follow a single agent
+## Follow a single agent in Basic mode
 
 When one agent handles the task, the main line extends one node below its icon. The task title and status appear to the right. For example, asking “What remains to be done?” can put that question beside the new node. The node pulses while active, updates in place and stays visible after completion until the next independent task.
 
@@ -104,12 +111,13 @@ The skill saves each finished phase even when the sidebar is closed. Ordinary Or
 
 The skill and plugin keep their graphs under `~/.agent-weave`.
 
+- `rails-v1` keeps up to 128 reduced turns per chat in Follow chat mode. It stores short titles, agent identities, times, states and branch links. Expanded steps and replies are omitted.
 - `task-v1` holds one current task node per workspace, including its title, time, state and opaque identifiers.
 - `main-v1/<key>.json` holds the latest title, source, time and opaque identifiers from `report.py`. The file name uses a hash of the workspace path. Each new report replaces the previous one for that workspace.
 - `status-v2` holds one basic-mode graph per workspace, including stage labels, agent names, times, states and opaque identifiers.
 - `live-v1` holds temporary background status. `flows-v2` keeps finished phases, including brief titles, times, states, step categories and subagent links.
 
-Titles can contain private information. Apart from task titles, the graphs exclude conversation text, command bodies, tool output and replies. If a write fails, some stages may be missing when you reopen the sidebar. To clear them across workspaces, wait for all background jobs to finish, disable the automatic reporting rule and plugin, then remove only those five subfolders. This also affects any other edition using the same folders.
+Titles can contain private information. Apart from task titles, the graphs exclude conversation text, command bodies, tool output and replies. If a write fails, some stages may be missing when you reopen the sidebar. To clear them across workspaces, wait for all background jobs to finish, disable the automatic reporting rule and plugin, then remove only the listed subfolders. This also affects any other edition using the same folders.
 
 ## How to show Codex under Antigravity
 
@@ -117,7 +125,7 @@ In basic mode, select **Antigravity** at the top. If Codex is the only other age
 
 Auto-follow can rebuild this layout when you reopen the panel. With only two sessions, one finished and labeled only by its agent name and one running a named task, the running agent appears on the branch. Two active agents can also be grouped if exactly one has an assigned task. The basic API does not identify the sender. This grouping is a display choice and never counts as a native subagent call. Choose **Show separately** to undo it. If several agents are active and their IDs are stable, choose **Link as branch** beside the worker. Switching workspaces clears the selection.
 
-With local access, your selection and the focused tab take priority. When no tab is identifiable, the panel follows the sender if a unique direct dispatch matches both current turns.
+In local history mode, your selection and the focused tab take priority. When no tab is identifiable, the panel follows the sender if a unique direct dispatch matches both current turns.
 
 For example, when Antigravity runs `codex exec` directly, a recorded command can appear as a regular Codex branch. With Orca Orchestration, Orca may open a separate tab for a managed worker. The panel does not open or close worker tabs.
 
@@ -127,21 +135,22 @@ For example, when Antigravity runs `codex exec` directly, a recorded command can
 | --- | --- |
 | Orca workspace and agent APIs, enabled by default | Agent states, available titles and identifiable stages observed in basic mode. Unknown providers may have a generic label. |
 | Optional Antigravity rule and Windows skill | The current task title, live background events and saved phase graphs for the matching local workspace, including reported subagents. |
-| Local Orca records, with consent | Open chats, up to 12 turns per selected session including the current one, explicit subagents, supported command handoffs and recorded returns. |
+| Follow chat, with consent | Current visible tabs and requests, subagent cards, dispatches and saved timeline summaries. Current steps and replies require separate consent. |
+| Local history, with consent | Open chats, up to 12 turns per selected session including the current one, explicit subagents, supported command handoffs and recorded returns. |
 | Linked Codex and Claude transcripts, with consent | Additional recorded steps and parent-child links when local session identifiers match. |
 | Remote or ambiguous workspace | Only API-based status is available. The panel skips conversation records and skill data. |
 
 A launch receipt alone cannot confirm an outcome. The panel waits for a child result or a confirmed end of the parent task. A completed command indicates that its process ended successfully. It does not verify the quality of the answer.
 
-The panel refreshes about every two seconds while visible. English and Simplified Chinese are built in. It follows the system's reduced motion setting.
+The visible panel refreshes automatically, with more frequent checks while following a chat. English and Simplified Chinese are built in. It follows the system's reduced motion setting.
 
 Icons follow the agent on each node. The main line, handoff and return show the parent agent. Each branch shows its own agent. Icons load offline and unknown agents use a robot symbol. See [icon credits](THIRD_PARTY_NOTICES.md).
 
 ## Access and compatibility
 
-This is a **trusted worker**. Orca can run it with your OS user's privileges. It requests `workspace:read` and `agent:read`. Basic mode saves the current task node and phase summaries locally. Optional history opens the original conversation sources read-only. Review [the exact data sources and limits](PRIVACY.md) before enabling it. Agent Weave makes no network requests, runs no commands and never starts an AI task.
+This is a **trusted worker**. Orca can run it with your OS user's privileges. It requests `workspace:read` and `agent:read`. Basic mode saves the current task node and phase summaries locally. Follow chat and local history open their respective conversation sources read-only after consent. Review [the exact data sources and limits](PRIVACY.md) before enabling it. Agent Weave makes no network requests, runs no commands and never starts an AI task.
 
-Earlier builds were tested with live records on Windows. The 1.1.10 branch and subagent examples use offline fixtures. macOS and Linux have platform-specific paths and fixture coverage. Native desktop behavior on those two systems remains unverified. The optional adapters depend on local record formats that can change between Orca and agent releases. Missing, locked or incompatible data can leave a partial timeline. See [testing and troubleshooting](CONTRIBUTING.md).
+Earlier builds were tested with live records on Windows. The branch and subagent screenshots use offline fixtures. macOS and Linux have platform-specific paths and fixture coverage. Native desktop behavior on those two systems remains unverified. The optional adapters depend on local record formats that can change between Orca and agent releases. Missing, locked or incompatible data can leave a partial timeline. See [testing and troubleshooting](CONTRIBUTING.md).
 
 ## License
 

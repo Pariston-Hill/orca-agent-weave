@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "agent-weave",
   "name": "Agent Weave · 协作织流",
-  "version": "1.1.10",
+  "version": "1.1.11",
   "description": "Follow AI handoffs in Orca’s sidebar. See tasks branch into color-coded lanes, glow while active, and merge when results return. 在 Orca 侧栏看见每一次分派、协作与汇合。",
   "author": {
     "name": "Pariston-Hill",

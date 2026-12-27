@@ -49,16 +49,23 @@ test('manifest, license, local assets and bilingual documentation agree',()=>{
 
 test('runtime modules use only local imports and the documented read APIs',()=>{
   assert.deepEqual(meta.capabilities.map(x=>x.kind).sort(),['agent:read','workspace:read'])
-  const runtime=readdirSync(root).filter(f=>f.endsWith('.mjs')).map(text).join('\n')
+  const modules=['','current/'].flatMap(dir=>readdirSync(new URL(dir,root))
+    .filter(file=>file.endsWith('.mjs')).map(file=>dir+file))
+  const runtime=modules.map(text).join('\n')
   const ui=text(meta.contributes.panels[0].entry)
   const allowed=['node:crypto','node:path','node:os','node:module','node:fs','node:sqlite']
-  for(const [,name] of runtime.matchAll(/(?:from\s*|require\()['"]([^'"]+)['"]/g)){
-    if(name.startsWith('./'))assert(existsSync(new URL(name,root)))
-    else assert(allowed.includes(name),name)
+  for(const file of modules){
+    for(const [,name] of text(file).matchAll(/(?:from\s*|require\()['"]([^'"]+)['"]/g)){
+      if(name.startsWith('.')){
+        const dest=new URL(name,new URL(file,root))
+        assert(dest.href.startsWith(root.href)&&existsSync(dest),name)
+      }else assert(allowed.includes(name),name)
+    }
   }
   assert.doesNotMatch(runtime+ui,/\b(?:fetch|WebSocket|XMLHttpRequest|sendBeacon|execFile|spawn|eval)\s*\(/)
-  // Only the isolated graph writer may replace the current basic-mode projection.
-  for(const file of readdirSync(root).filter(f=>f.endsWith('.mjs')&&f!=='phase-state.mjs')){
+  // Each view has one writer for its own reduced graph.
+  assert.match(text('current/rail.mjs'),/join\(base\(\),'rails-v1',scope\+'\.json'\)/)
+  for(const file of modules.filter(f=>!['phase-state.mjs','current/rail.mjs'].includes(f))){
     assert.doesNotMatch(text(file),/\b(?:writeFileSync|renameSync|unlinkSync|mkdirSync)\s*\(/)
   }
   assert.doesNotMatch(ui,/\bwriteFileSync\s*\(/)

@@ -1,3 +1,4 @@
+import {snapshot as currentSnapshot} from './current/worker.mjs'
 import {createHmac,randomBytes} from 'node:crypto'
 import {resolveRequest} from './workspace.mjs'
 import {liveFrames} from './live.mjs'
@@ -353,6 +354,13 @@ function project(id,agents,local,input,locale,poll){
 
 export async function snapshot(orca,input={},context={}){
   const poll=beginPoll(input)
+  // Basic mode and workspace history have separate access paths. A chat
+  // request must be explicitly selected and pinned to the focused workspace.
+  if(input?.currentChat===true){
+    dropCache()
+    if(!input.workspaceId||input.focusOnly)return {...blank(''),workspaceChanged:true}
+    return currentSnapshot(orca,input,context)
+  }
   const locale=input?.locale==='zh'?'zh':'en'
   const switched=()=>({...blank(locale==='zh'?'正在切换工作区':'Workspace changed'),workspaceChanged:true})
   const {response,id,agents,local,focus}=await resolveRequest(orca,input,context,switched)
