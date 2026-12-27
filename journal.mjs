@@ -19,9 +19,9 @@ function stateOf(status, outcome) {
   for (const value of [outcome, status]) {
     switch (String(value ?? '').toLowerCase()) {
       case 'success': case 'done': case 'completed': case 'succeeded': case 'finished': return 'done'
-      case 'working': case 'running': case 'active': case 'in_progress': case 'pending': case 'starting': return 'working'
+      case 'working': case 'running': case 'active': case 'in_progress': case 'pending': case 'starting': case 'started': case 'queued': return 'working'
       case 'needs-input': case 'waiting': case 'blocked': case 'waiting_for_user': case 'approval': return 'waiting'
-      case 'failure': case 'failed': case 'error': case 'denied': case 'timed_out': return 'failed'
+      case 'failure': case 'failed': case 'error': case 'errored': case 'denied': case 'timed_out': return 'failed'
       case 'aborted': case 'cancelled': case 'canceled': case 'cancellation': case 'superseded':
       case 'stopped': case 'interrupted': case 'interruption': return 'cancelled'
       case 'unconfirmed': return 'unknown'
@@ -67,7 +67,7 @@ export function listChats(workspaceId) {
 function toolInfo(body) {
   const name = trim(body.name, 56) || tr('工具','Tool')
   const input = body.input && typeof body.input === 'object' ? body.input : {}
-  const command = input.command ?? input.cmd ?? input.CommandLine
+  const command = input.command ?? input.cmd ?? input.CommandLine ?? input.commandLine
   if (typeof command === 'string' && command.length <= 16000) {
     const delegated = parseDelegation(command)
     if (delegated) return { text: tr('分派给 ','Assigned to ') + delegated.agent, delegated }
@@ -130,7 +130,8 @@ export function listTurns(id, workspaceId) {
     const branchData = db.prepare(`
       SELECT subagent_row, CASE WHEN subagent_row=1 THEN payload_json
         ELSE substr(coalesce(json_extract(payload_json,'$.body.input.command'),
-          json_extract(payload_json,'$.body.input.cmd'),json_extract(payload_json,'$.body.input.CommandLine')),1,16001) END AS data
+          json_extract(payload_json,'$.body.input.cmd'),json_extract(payload_json,'$.body.input.CommandLine'),
+          json_extract(payload_json,'$.body.input.commandLine')),1,16001) END AS data
       FROM journal_items WHERE session_id=? AND epoch=? AND turn_item_id=? AND hidden=0
         AND (kind='tool-call' OR subagent_row=1) AND length(payload_json)<262144
       ORDER BY subagent_row DESC,ordinal DESC LIMIT 160`)
@@ -190,31 +191,53 @@ function readCurrent(db, row, info, turnId) {
     item.at = at(payload?.observedAt)
     if (!item.subagent_row || !Array.isArray(item.body.blocks)) continue
     for (const b of item.body.blocks.slice(0,128)) {
-      if (children.size >= 80) break
       if (b?.type !== 'subagent' || !b.id || typeof b.id !== 'string' || b.id.length>256 || b.id === root.id) continue
-      const child = {
-        id: b.id, agent: childProvider(b, root.agent), task: trim(b.label, 140) || tr('子任务','Subtask'),
-        started: at(b.startedAt) || item.at, ended: at(b.settledAt),
-        state: stateOf(b.state,b.outcome), summary: trim(b.lastMessage, 160), children: [], steps: []
+      if (children.size >= 80 && !children.has(b.id)) continue
+      // Updates may carry only status. Keep the original task and parent
+      // even when a later message is produced by the child itself.
+      const child = children.get(b.id) || {subagent:true, id:b.id, children:[], steps:[]}
+      child.agent = childProvider(b, child.agent)
+      child.task = trim(b.label,140) || child.task || tr('子任务','Subtask')
+      child.started = at(b.startedAt) || child.started || item.at
+      const state = stateOf(b.state,b.outcome)
+      if (!settled(child.state) || settled(state)) {
+        if (!child.state || state!=='unknown') child.state = state
+        child.ended = at(b.settledAt) || child.ended
+        child.summary = trim(b.lastMessage,160) || child.summary || ''
       }
-      if (/^[0-9a-f-]{36}$/i.test(b.id)) child.threadId = b.id
+      if (typeof b.threadId==='string' && /^[\w.:-]{1,160}$/.test(b.threadId)) child.threadId = b.threadId
+      else if (!child.threadId && /^[0-9a-f-]{36}$/i.test(b.id)) child.threadId = b.id
       children.set(b.id,child)
-      parents.set(b.id, b.parentAgentId || item.producer_agent_id || item.producer_parent_ref)
+      if (typeof b.parentAgentId==='string' && b.parentAgentId && b.parentAgentId!==b.id) parents.set(b.id,b.parentAgentId)
+      else if (!parents.has(b.id)) {
+        const parent = [item.producer_agent_id,item.producer_parent_ref].find(id=>id && id!==b.id)
+        if (parent) parents.set(b.id,parent)
+      }
     }
   }
+  // Producer references may use the provider's thread ID instead of the
+  // card ID. Do not guess between cards that claim the same thread.
+  const threads = new Map()
   for (const child of children.values()) {
-    let parent = children.get(parents.get(child.id))
+    if (child.threadId) threads.set(child.threadId,threads.has(child.threadId) ? null : child)
+  }
+  const lookup = id => children.get(id) || threads.get(id)
+  for (const child of children.values()) {
+    let parent = lookup(parents.get(child.id))
     const chain = new Set([child.id])
-    for (let p = parent; p; p = children.get(parents.get(p.id))) {
+    let inherited
+    for (let p = parent; p; p = lookup(parents.get(p.id))) {
       if (chain.has(p.id) || chain.size>=10) { parent = null; break }
       chain.add(p.id)
+      inherited ||= p.agent
     }
+    child.agent ||= (parent && inherited) || root.agent
     ;(parent || root).children.push(child)
     if (settled(root.state) && child.state === 'working') child.state = 'unknown'
   }
   for (const item of data) {
     const {body} = item
-    const node = children.get(item.producer_agent_id) || (!item.producer_agent_id ? root : null)
+    const node = lookup(item.producer_agent_id) || (!item.producer_agent_id ? root : null)
     if (!node || item.subagent_row) continue
     if (item.kind === 'tool-call') {
       const action = toolInfo(body)

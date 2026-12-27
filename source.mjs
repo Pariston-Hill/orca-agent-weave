@@ -34,6 +34,21 @@ export function status(value){
   if(/^(cancelled|canceled|cancellation|interrupted|interruption|superseded|stopped|terminated|aborted|abandoned)$/i.test(value))return 'cancelled'
   return 'unknown'
 }
+// Reverse lookup only for the selected worker. A shared run or coordinator
+// is insufficient to change the automatic selection.
+export function incomingDispatches(session){
+  const id=raw(session)
+  if(!id||id.length>256)return []
+  return readLocal(['orchestration.db'],[],db=>{
+    const rows=db.prepare(
+      "SELECT id,creator_orca_session_id creator,created_at created,dispatched_at sent,completed_at ended "+
+      "FROM dispatch_contexts WHERE assignee_orca_session_id IN (?,?) LIMIT 65"
+    ).all(id,'orca_session_id:'+id)
+    if(rows.length>64)return [] // A partial set cannot establish uniqueness.
+    return rows.map(r=>({id:'dispatch:'+r.id,creator:raw(r.creator),
+      started:dateNum(r.sent)||dateNum(r.created),ended:dateNum(r.ended)}))
+  })
+}
 // Match an explicit creator only. Neither a common run nor the timing proves parentage.
 export function dispatches(session,from,until){
   const id=raw(session)

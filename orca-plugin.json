@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "agent-weave",
   "name": "Agent Weave · 协作织流",
-  "version": "1.1.0",
+  "version": "1.1.10",
   "description": "Follow AI handoffs in Orca’s sidebar. See tasks branch into color-coded lanes, glow while active, and merge when results return. 在 Orca 侧栏看见每一次分派、协作与汇合。",
   "author": {
     "name": "Pariston-Hill",
@@ -23,6 +23,14 @@
     {
       "path": "assets/tour-zh.png",
       "alt": "协作织流的中文界面。确认本地读取范围，查看并行分支，展开查看返回给 Codex 的结果。使用示例数据。"
+    },
+    {
+      "path": "assets/subagents-en.png",
+      "alt": "Parallel Claude subagents and a nested keyboard check return to their callers. Offline sample data."
+    },
+    {
+      "path": "assets/subagents-zh.png",
+      "alt": "两个 Claude 子智能体并行工作，嵌套任务完成后逐级汇回。使用离线模拟数据。"
     }
   ],
   "engines": {

@@ -125,7 +125,7 @@ function newState(agent,id) {
   return {agent,id,pos:0,n:null,recent:[],calls:new Map(),byThread:new Map(),parent:null,skip:0,ordinal:0,wrong:false}
 }
 function start(s,at,task,id) {
-  s.calls.clear();s.byThread.clear();s.pending=[];s.spawn=new Set()
+  s.calls.clear();s.byThread.clear();s.pending=[]
   if(s.n && !s.n.transient){
     s.recent.unshift(s.n)
     if(s.recent.length>11)s.recent.pop()
@@ -157,7 +157,6 @@ function branch(s,call,agent,task,at) {
     s.calls.set(call,child)
     if (s.n.children.length>MAX_BRANCHES) {
       const old=s.n.children.shift()
-      s.spawn.delete(old.id)
       for(const [key,value] of s.calls)if(value===old)s.calls.delete(key)
       s.pending=s.pending.filter(c=>c!==old)
       if(old.threadId)s.byThread.delete(old.threadId)
@@ -165,11 +164,32 @@ function branch(s,call,agent,task,at) {
   }
   return child
 }
+// Explicit provider events establish a subagent. A CLI can run the same
+// provider without creating a native child.
+function subagent(s,call,task,at,thread) {
+  if(thread===s.id||(!call&&!validId(thread)))return
+  const current=s.calls.get(call||thread)
+  if(current&&(!current.subagent||thread&&current.threadId&&thread!==current.threadId))return
+  const child=current||s.byThread.get(thread)||branch(s,call||thread,s.agent,task,at)
+  if(!child)return
+  child.subagent=true
+  if(child.task===fallbackTask())child.task=short(task)||child.task
+  bind(s,child,thread)
+  return child
+}
 function bind(s,child,id) {
-  if(child && validId(id) && id!==s.id){
-    child.threadId=id
-    s.byThread.set(id,child)
+  if(!child?.subagent||!validId(id)||id===s.id||child.threadId&&child.threadId!==id)return
+  // The activity card can arrive before the spawn receipt under a different
+  // call ID. Only a matching thread ID can join those two records.
+  const previous=s.byThread.get(id)
+  if(previous&&previous!==child){
+    if(!child.ended&&(previous.ended||previous.state==='waiting'))finish(child,previous.state,previous.ended,previous.summary)
+    if(child.task===fallbackTask())child.task=previous.task
+    s.n.children=s.n.children.filter(c=>c!==previous)
+    for(const [key,value] of s.calls)if(value===previous)s.calls.set(key,child)
   }
+  child.threadId=id
+  s.byThread.set(id,child)
 }
 function stateOf(value) {
   const status=typeof value==='string'?value:Object.keys(value||{})[0]
@@ -179,10 +199,23 @@ function stateOf(value) {
   if(/^(waiting|blocked)$/i.test(status))return 'waiting'
   return 'working'
 }
+// A wait response and an activity card may report the same return. Keep
+// the first terminal time and accept a later, filtered result summary.
+function report(child,status,at) {
+  if(!child?.subagent||!status)return
+  const state=stateOf(status)
+  const summary=short(status.completed)
+  if(child.ended){
+    if(child.state===state&&summary&&!child.summary)child.summary=summary
+    return
+  }
+  finish(child,state,at,summary)
+}
 // A Codex exec wrapper and its CommandExecution event may have different call IDs.
 // Match each submitted command to a single execution, then retain both IDs.
 function command(s,id,input,at,wrapper=false) {
   const existing=s.calls.get(id)
+  if(existing?.subagent)return
   if(existing){
     if(!wrapper)s.pending=s.pending.filter(c=>c!==existing)
     return existing
@@ -269,9 +302,10 @@ function codex(s,r) {
       const time=ms(p.completed_at_ms)||at
       if(privatePhase(i.phase))return
       if(typ==='subagentactivity') {
-        const c=s.byThread.get(i.agent_thread_id)||branch(s,i.id,s.agent,i.agent_path?.split('/').at(-1),ms(p.started_at_ms)||at)
-        bind(s,c,i.agent_thread_id)
-        if(c)finish(c,stateOf(i.kind),time)
+        if(i.parent_thread_id&&i.parent_thread_id!==s.id)return
+        const name=typeof i.agent_path==='string'?i.agent_path.split('/').at(-1):undefined
+        const c=subagent(s,i.id,name,ms(p.started_at_ms)||at,i.agent_thread_id)
+        report(c,i.status||i.kind,time)
       }
       if(typ==='commandexecution') {
         const c=command(s,i.id,i.command,ms(p.started_at_ms)||at)
@@ -289,12 +323,13 @@ function codex(s,r) {
       if(c&&t==='exec_command_end')commandEnd(c,p.exit_code==null?stateOf(p.status):Number(p.exit_code)?'failed':'done',at,p.aggregated_output || p.stdout)
     }
     if(t==='collab_agent_spawn_end'||t==='collab_agent_spawn_begin') {
-      const c=branch(s,p.call_id,s.agent,p.prompt,at)
-      bind(s,c,p.new_agent_id)
-      if(c && p.status)finish(c,stateOf(p.status),at)
+      if(p.sender_thread_id&&p.sender_thread_id!==s.id)return
+      const c=subagent(s,p.call_id,p.prompt,at,p.new_agent_id)
+      report(c,p.error?'failed':p.status,at)
     }
     if(t==='collab_waiting_end'||t==='collab_agent_wait_end') {
-      for(const [id,status] of Object.entries(p.statuses||{}))finish(s.byThread.get(id),stateOf(status),at)
+      if(p.sender_thread_id&&p.sender_thread_id!==s.id)return
+      for(const [id,status] of Object.entries(p.statuses||{}))report(s.byThread.get(id),status,at)
     }
     return
   }
@@ -303,23 +338,22 @@ function codex(s,r) {
   if(t==='custom_tool_call'&&p.name==='exec')command(s,p.call_id,firstLiteral(p.input),at,true)
   if(t==='function_call') {
     const args=json(p.arguments)||{}
-    if(p.name==='spawn_agent' && branch(s,p.call_id,s.agent,args.message||args.prompt||args.task_name,at))s.spawn.add(p.call_id)
+    if(p.name==='spawn_agent')subagent(s,p.call_id,args.message||args.prompt||args.task_name,at)
     if(/^(exec_command|shell|shell_command|run_command)$/.test(p.name))command(s,p.call_id,args.cmd||args.command,at,true)
   }
   if(t==='function_call_output'||t==='custom_tool_call_output'){
     const c=s.calls.get(p.call_id)
     const result=typeof p.output==='string' && p.output.length<50000 ? json(p.output) : null
     if(c){
-      if(result?.agent_id && s.spawn.has(p.call_id))bind(s,c,result.agent_id)
+      if(result?.agent_id && c.subagent)bind(s,c,result.agent_id)
       if(c.detached && c.state!=='failed')commandEnd(c,'unknown',at,p.output)
       if(result?.error || /^error\b|^failed\b/i.test(String(p.output).slice(0,80)))finish(c,'failed',at)
-      if(!s.spawn.has(p.call_id) && !c.ended && (result?.exit_code!=null||/Process exited with code -?\d+/i.test(String(p.output)))){
+      if(!c.subagent && !c.ended && (result?.exit_code!=null||/Process exited with code -?\d+/i.test(String(p.output)))){
         commandEnd(c,Number(result?.exit_code)||/Process exited with code -?[1-9]/i.test(String(p.output))?'failed':'done',at,p.output)
       }
     }
-    if(!c && result?.status && typeof result.status==='object') for(const [id,status] of Object.entries(result.status)) {
-      const child=s.byThread.get(id)
-      if(child)finish(child,stateOf(status),at,short(status?.completed))
+    if(!c && result?.status && typeof result.status==='object') {
+      for(const [id,status] of Object.entries(result.status))report(s.byThread.get(id),status,at)
     }
   }
 }
@@ -334,10 +368,12 @@ function claude(s,r){
   const n=s.n
   if(!n)return
   if(r.type==='progress'&& r.data?.agentId)bind(s,s.calls.get(r.parentToolUseID),r.data.agentId)
+  // A row-level receipt is unambiguous only for a single tool result.
+  const res=r.toolUseResult&&items.filter(b=>b?.type==='tool_result').length===1?r.toolUseResult:{}
   for(const b of items) {
     if(b.type==='tool_use') {
       const x=b.input||{}
-      if(b.name==='Task'||b.name==='Agent')branch(s,b.id,'claude',x.description||x.prompt||x.subagent_type,at)
+      if(b.name==='Task'||b.name==='Agent')subagent(s,b.id,x.description||x.prompt||x.subagent_type,at)
       else if(b.name==='Bash'||b.name==='PowerShell'){
         const c=command(s,b.id,x.command,at)
         step(n,toolStep(c),at)
@@ -347,7 +383,7 @@ function claude(s,r){
       })[b.name],at)
     }
     if(b.type==='tool_result'){
-      const c=s.calls.get(b.tool_use_id), res=r.toolUseResult||{}
+      const c=s.calls.get(b.tool_use_id)
       if(c){
         bind(s,c,res.agentId)
         const state=b.is_error?'failed':res.status?stateOf(res.status):res.backgroundTaskId?'working':'done'
@@ -442,21 +478,22 @@ function load(agent,id,cwd,time,limits,depth,parent,claudeDir,turnId) {
   const result={...n,steps:n.steps.map(step=>({...step})),children:[]}
   for(const c of n.children){
     let sub
-    if(c.threadId && c.agent===agent){
+    if(c.subagent && c.threadId && c.agent===agent){
       try{sub=load(agent,c.threadId,cwd,c.started,limits,depth+1,id,subdir)}catch{}
     }
-    const item=sub ? {...sub,id:c.id,task:c.task===fallbackTask()?sub.task||c.task:c.task,started:c.started||sub.started} : {...c,steps:[],children:[]}
+    const item=sub ? {...sub,id:c.id,subagent:true,task:c.task===fallbackTask()?sub.task||c.task:c.task,started:c.started||sub.started} : {...c,steps:[],children:[]}
     if(c.ended)finish(item,c.state,c.ended,c.summary)
+    else if(c.state==='waiting'&&!item.ended)item.state='waiting'
     if(n.ended && !item.ended && item.state==='working')item.state='unknown'
     result.children.push(item)
   }
   return result
 }
 
-export function readTranscript(agent,threadId,cwd,startTime,turnId){
+export function readTranscript(agent,threadId,cwd,startTime,turnId,limits={bytes:10*1024*1024,count:0,seen:new Set()}){
   const kind=agentKey(agent).replace(/[-_ ](?:cli|code)$/,'')
   if(!['codex','claude'].includes(kind) || kind==='claude'&&!local(cwd))return null
-  try{return load(kind,threadId,cwd,ms(startTime),{bytes:10*1024*1024,count:0,seen:new Set()},0,null,null,turnId)}
+  try{return load(kind,threadId,cwd,ms(startTime),limits,0,null,null,turnId)}
   catch{return null}
 }
 

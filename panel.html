@@ -51,19 +51,39 @@ main {position:relative;overflow:auto;overscroll-behavior:contain;flex:1;scrollb
 #empty svg {display:block;margin:0 auto 14px;color:var(--blue)}
 #empty b {font-size:14px;font-weight:600;color:var(--text)}
 #empty p {margin:6px 0 0;line-height:1.7}
+#grouping {display:flex;align-items:center;gap:8px;justify-content:space-between;padding:4px 10px 4px 14px;
+  font-size:12px;line-height:1.6;color:var(--muted);background:var(--surface)}
+#grouping button,.attach {color:color-mix(in srgb,var(--blue) 74%,var(--text));font-size:12px;flex:none;padding:5px}
+.peer-row {display:flex;align-items:center;gap:4px}
+.peer-row .peer {min-width:0;flex:1}
+#peers {margin:0 12px 12px;padding:12px 0;border-top:1px solid var(--edge)}
+#peers h2 {font-size:12px;font-weight:500;color:var(--muted);margin:0 0 5px 2px}
+.peer {display:flex;gap:12px;width:100%;align-items:center;text-align:left;padding:10px 8px}
+.peer .badge {position:static;transform:none;width:26px;height:26px;flex:none}
+.peer .copy {flex:1}
+.peer .text {font-size:12px;margin-top:2px;-webkit-line-clamp:1}
 #timeline {position:relative;--left:clamp(25px,9vw,39px);--gut:clamp(28px,8vw,36px);--size:clamp(32px,10vw,38px);--row:clamp(79px,22vw,92px);padding:5px 0 12px}
 #rails {position:absolute;inset:0;pointer-events:none;overflow:visible}
 #rails path {fill:none;stroke-linecap:round;stroke-width:2.7;opacity:.94;transition:stroke-width .32s,filter .38s,opacity .32s}
 #rails path[data-live="1"] {
-  opacity:1;stroke-width:3.5;
+  opacity:calc(.32 + .68 * var(--aw-breath,1));stroke-width:3.5;transition-property:stroke-width,filter;
   filter:saturate(1.45) drop-shadow(0 0 2px color-mix(in srgb,currentColor 75%,transparent))
     drop-shadow(0 0 6px color-mix(in srgb,currentColor 64%,transparent))
 }
-#rails .new {stroke-dasharray:1 1;animation:weave .66s cubic-bezier(.4,0,.28,1) both}
+#rails path[data-subagent="1"] {stroke-width:1.4}
+#rails path[data-subagent="1"][data-live="1"] {
+  stroke-width:1.9;
+  filter:drop-shadow(0 0 2px color-mix(in srgb,currentColor 65%,transparent))
+    drop-shadow(0 0 5px color-mix(in srgb,currentColor 43%,transparent))
+}
+#timeline[data-motion="on"] #rails .new {
+  stroke-dasharray:1 1;animation:weave .72s cubic-bezier(.31,.06,.29,.96) both
+}
 @keyframes weave {from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-.arrive summary {animation:arrive .26s ease-out .38s both}
-.end.arrive summary {animation-delay:.59s}
-@keyframes arrive {from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+#timeline[data-motion="on"] .arrive .badge {animation:bloom .33s cubic-bezier(.24,.68,.26,1) var(--arrive,450ms) both}
+#timeline[data-motion="on"] .arrive .copy {animation:arrive .34s ease-out calc(var(--arrive,450ms) + 90ms) both}
+@keyframes bloom {from{opacity:0;transform:translate(-50%,-50%) scale(.58)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes arrive {from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 .item {--node-ink:var(--blue);--ink:var(--node-ink);--x:calc(var(--left) + var(--lane)*var(--space));--tx:calc(var(--left) + var(--indent)*var(--space) + var(--gut));position:relative}
 summary {position:relative;list-style:none;display:flex;flex-direction:column;align-items:stretch;justify-content:center;min-height:var(--row);padding:10px 11px 10px var(--tx);cursor:pointer}
 summary::-webkit-details-marker {display:none}
@@ -98,19 +118,57 @@ summary:hover .copy,[open] .copy {background:var(--surface);box-shadow:0 0 0 6px
 .failed .status {color:var(--red)}
 .text {margin-top:4px;font-size:clamp(13px,3.2vw,14px);line-height:1.58;color:var(--body);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .working .text {color:var(--text)}
+#grouping:not([hidden]) + main .worker .text {text-wrap:balance}
 .step .text {font-size:12px;margin-top:0}
 .working .badge {
   border-color:currentColor;
-  box-shadow:0 0 0 2px var(--base),0 0 0 3.5px color-mix(in srgb,currentColor 82%,transparent),
-    0 0 9px 3px color-mix(in srgb,currentColor 48%,transparent),
-    0 0 24px 4px color-mix(in srgb,currentColor 28%,transparent)
+  box-shadow:0 0 0 2px var(--base),0 0 0 3px color-mix(in srgb,currentColor 72%,transparent),
+    0 0 8px 2px color-mix(in srgb,currentColor 20%,transparent)
+}
+.working .badge:before,.working .badge:after {
+  content:"";position:absolute;inset:-4px;pointer-events:none;border-radius:50%;
 }
 .working .badge:before {
-  content:"";position:absolute;inset:-5px;pointer-events:none;border-radius:50%;
-  box-shadow:0 0 12px 5px color-mix(in srgb,currentColor 58%,transparent);
-  animation:pulse 2.6s ease-in-out infinite
+  box-shadow:0 0 12px 6px color-mix(in srgb,currentColor 55%,transparent),
+    0 0 20px 7px color-mix(in srgb,currentColor 25%,transparent);
+  opacity:calc(.015 + .985 * var(--aw-breath,.58));
+  transform:scale(calc(.86 + .34 * var(--aw-breath,.58)))
 }
-@keyframes pulse {0%,100%{transform:scale(.95);opacity:.28}50%{transform:scale(1.15);opacity:.95}}
+.working .badge:after {
+  border:1.4px solid currentColor;
+  transform:scale(calc(.93 + .35 * var(--aw-breath,.58)));
+  opacity:calc(.48 * var(--aw-breath,.58))
+}
+.working .badge svg {filter:saturate(1.24)}
+.working .status:before {
+  transform:scale(calc(.63 + .81 * var(--aw-breath,.58)));
+  opacity:calc(.14 + .86 * var(--aw-breath,.58))
+}
+.closed .status {color:var(--muted)}
+/* A shared pulse clock survives every progress update and all lane changes. */
+@property --aw-breath {syntax:"<number>";inherits:true;initial-value:1}
+@keyframes pulse {0%,100%{--aw-breath:0}50%{--aw-breath:1}}
+#timeline[data-motion="on"][data-active="yes"] {animation:pulse 1.6s ease-in-out infinite}
+#timeline[data-motion="off"] {--aw-breath:.63}
+#timeline[data-motion="off"] #rails path {transition:none}
+#timeline[data-motion="off"] .working .badge:after {display:none}
+.subagent.worker summary {min-height:var(--row)}
+.subagent.worker .badge {width:calc(var(--size) - 4px);height:calc(var(--size) - 4px)}
+.subagent.working .badge:before {inset:-3px;box-shadow:0 0 11px 5px color-mix(in srgb,currentColor 62%,transparent)}
+.subagent.join summary {min-height:calc(var(--row) - 15px);padding-block:8px}
+.subagent.join .badge {--diam:23px}
+.subagent .copy {container-type:inline-size}
+.subagent .agent {font-size:14px}
+@container (max-width: 154px) {
+  .ordinal .kind {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .subagent .agent {font-size:13px}
+}
+.subagent .line {gap:3px 7px}
+.subagent .reveal {position:absolute;right:3px;top:50%}
+.ordinal {display:inline-block;font-size:11.5px;line-height:1.55;font-weight:500;letter-spacing:0;
+  font-variant-numeric:tabular-nums;border-radius:5px;padding:1px 5px;vertical-align:1px;margin-left:6px;
+  color:color-mix(in srgb,var(--ink) 65%,var(--text));background:color-mix(in srgb,var(--ink) 11%,var(--base))}
+.subagent .text + .text {margin-top:2px;color:var(--muted);font-size:12px}
 .reveal {width:12px;height:12px;color:var(--muted);margin-left:auto;transform:rotate(0);flex:none;opacity:0}
 summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
 [open] .reveal {transform:rotate(90deg)}
@@ -129,10 +187,9 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
   .agent {font-size:14px}.text {font-size:12px}.reveal {display:none}
   .fork .badge:after,.join .badge:after {display:none}.details {padding:7px}
 }
-@media(prefers-reduced-motion:reduce) {
-  #rails path,#rails .new,.working .badge:before,.arrive summary {animation:none;transition:none}
-  .working .badge:before {opacity:.5}
-}
+#motion {color:var(--muted);padding:5px;display:grid;place-items:center;flex:none}
+#motion[data-paused="yes"] {color:var(--blue)}
+#motion[data-paused="no"] .play,#motion[data-paused="yes"] .pause {display:none}
 </style>
 </head>
 <body>
@@ -140,6 +197,11 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
   <h1>Agent Weave</h1>
   <select id="session" aria-label="Choose a session" disabled></select>
   <button type="button" id="language" lang="zh-CN">中文</button>
+  <button type="button" id="motion">
+    <svg aria-hidden="true" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+      <path class="pause" d="M8 5v14M16 5v14"/><path class="play" d="M6 4l13 8-13 8z"/>
+    </svg>
+  </button>
   <button type="button" id="refresh" aria-label="Refresh">
     <svg aria-hidden="true" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 11a9 9 0 0 1 15.75-5L21 9m0-6v6h-6M21 13a9 9 0 0 1-15.75 5L3 15m0 6v-6h6"/></svg>
   </button>
@@ -158,6 +220,7 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
   </section>
 </div>
 <div id="notice" role="status" hidden></div>
+<div id="grouping" hidden><span id="basis"></span><button id="separate" type="button"></button></div>
 <main aria-label="Task timeline">
   <section id="empty" role="status">
     <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" fill="none">
@@ -170,6 +233,7 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
     <svg id="rails" width="100%" height="100%" aria-hidden="true"></svg>
     <div id="rows"></div>
   </section>
+  <section id="peers" hidden></section>
 </main>
 <button type="button" id="latest" hidden><span aria-hidden="true">↓</span><span id="latest-label"></span></button>
 <script>
@@ -177,12 +241,15 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
   'use strict'
   const $ = selector => document.querySelector(selector)
   const timeline = $('#timeline'), rows = $('#rows'), rails = $('#rails'), viewport = $('main')
+  const peers=$('#peers')
+  let peerKey=''
   const picker = $('#session'), notice = $('#notice'), latest = $('#latest'), empty = $('#empty')
   const mode=$('#mode-toggle'),permission=$('#permission'),language=$('#language')
   let locale=/^zh(?:-|$)/i.test(globalThis.navigator?.language||'')?'zh':'en'
   const t=(en,zh)=>locale==='zh'?zh:en
   let detailed=false,stateNames
   function localize(){
+    motionSettings()
     document.documentElement.lang=t('en','zh-CN')
     document.title=$('h1').textContent=t('Agent Weave','协作织流')
     language.lang=t('zh-CN','en')
@@ -203,10 +270,11 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
     $('#allow').textContent=t('Allow access','允许读取')
     $('#cancel').textContent=t('Cancel','取消')
     stateNames=new Map(Object.entries(t(
-      {working:'Running',done:'✓ Done',waiting:'Waiting',failed:'Failed',cancelled:'Cancelled',unknown:'Unknown'},
-      {working:'执行中',done:'✓ 已完成',waiting:'等待中',failed:'失败',cancelled:'已取消',unknown:'状态未知'})))
+      {working:'Running',done:'✓ Done',waiting:'Waiting',failed:'Failed',cancelled:'Cancelled',closed:'Closed with parent',unknown:'Unknown'},
+      {working:'执行中',done:'✓ 已完成',waiting:'等待中',failed:'失败',cancelled:'已取消',closed:'随父任务结束',unknown:'状态未知'})))
   }
-  const terminal = n => ['done','cancelled','failed'].includes(n.state)
+  const confirmed = n => ['done','cancelled','failed'].includes(n.state)
+  const terminal = n => confirmed(n)||n.state==='closed'
   const clean = s => typeof s === 'string' ? s.trim() : ''
   const compact = s => clean(s).replace(/\s+/g,' ')
   const list = values => Array.isArray(values) ? values : []
@@ -353,7 +421,7 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
     if(meta)container.append(el('div','meta',meta))
     if(item.step){ container.append(el('p','',item.step.text));return }
     const task=node.task||t('No task description','暂无任务说明')
-    const label=el('b','',node.name+'  ')
+    const label=el('b','',displayName(node)+'  ')
     const paragraph=el('p')
     paragraph.append(label,task)
     container.append(paragraph)
@@ -379,12 +447,32 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
       const line=el('li')
       if(time(s.at))line.append(el('time','',time(s.at)))
       line.append(s.text)
+      if(node.directStep&&stateNames.has(s.state))line.append(' · '+stateNames.get(s.state))
       history.append(line)
     }
     container.append(history)
   }
-  // Each branch carries its own fork, child and return points. Depth reserves a
-  // separate lane; two concurrent siblings can share a span without crossing text.
+  // Keep labels stable through polling, including when a late event fills in a start time.
+  const numbers=new Map(),counts=new Map()
+  function ordinal(id,parent){
+    const prefix=parent.number?parent.number+'.':''
+    if(!numbers.has(id)){
+      const count=(counts.get(prefix)||0)+1
+      counts.set(prefix,count)
+      numbers.set(id,prefix+count)
+    }
+    return numbers.get(id)
+  }
+  const displayName=node=>node.name+(node.number?' #'+node.number:'')
+  function nativeColor(node,parent,number){
+    if(node.key!==parent.key&&node.color!==parent.color)return node.color
+    const colors=['light-dark(#07927c,#52d4b4)','light-dark(#bd4f86,#f599bf)','var(--violet)','var(--blue)','var(--orange)']
+    const choices=colors.filter(c=>c!==parent.color)
+    const parts=number.split('.')
+    return choices[(Number(parts.at(-1))-1+parts.length-1)%choices.length]
+  }
+  // Limit the number of parallel lanes in one group, never the recursion depth.
+  // Native branches fork directly from the parent rail without a duplicate task row.
   function makePlan(root) {
     const entries=[],links=[]
     const maxLane=viewport.clientWidth<295?2:3
@@ -394,55 +482,96 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
       return entry
     }
     const start=add('begin',root,0,'root')
+    if(root.mainLine){
+      const task=add('task',root,0,root.mainLine)
+      links.push({from:start,to:task,color:root.color,key:root.mainLine+'-main',spine:true,live:root.state==='working'})
+      return {entries,links,native:false,width:1,wide:viewport.clientWidth>=295}
+    }
     function descendants(parent,lane,path){
-      const sorted=parent.children.map(data).sort((a,b)=>(a.started||0)-(b.started||0))
+      const sorted=parent.children.map(raw=>{
+        const child=data(raw)
+        // Only an explicit parent end can close an unreported native lane.
+        // A missed heartbeat by itself never means success or cancellation.
+        if(child.subagent&&terminal(parent)&&!terminal(child)){
+          child.state='closed'
+          child.ended=parent.ended
+        }
+        if(child.state==='closed')child.summary=t('No separate result reported','未单独上报结果')
+        return child
+      })
+      const stages=parent.statusGroup&&!parent.direct
+      if(!stages)sorted.sort((a,b)=>(a.started||0)-(b.started||0))
       for(let i=0;i<sorted.length;){
-        const first=sorted[i++],next=sorted[i]
+        const first=sorted[i++],native=first.subagent===true
         const group=[first]
-        if(next && !first.children.length && !next.children.length && lane+2<=maxLane &&
-           first.started && next.started && (first.ended>next.started || !terminal(first))){
+        const limit=native?maxLane-lane:Math.min(2,maxLane-lane)
+        while(!stages&&i<sorted.length&&group.length<limit){
+          const next=sorted[i]
+          if((next.subagent===true)!==native||next.children.length||(!native&&first.children.length))break
+          const parallel=first.started&&next.started?first.ended>next.started||!terminal(first):
+            native&&!terminal(first)&&!terminal(next)
+          if(!parallel)break
           group.push(next)
           i++
         }
-        const indent=Math.min(maxLane,lane+group.length)
+        const indent=lane+group.length
+        const anchor=entries.at(-1)
         const jobs=group.map((node,num)=>{
           const id=path+'/'+(node.id||i+'-'+num)
-          const color=node.key===parent.key?alternate(node.key,id):node.color
-          const branch={...node,color}
-          const childLane=Math.min(maxLane,lane+group.length-num)
-          const fork=add('fork',branch,lane,id,{indent,parent})
-          return {id,fork,branch,childLane}
+          const number=native?ordinal(id,parent):''
+          const color=native?nativeColor(node,parent,number):node.key===parent.key?alternate(node.key,id):node.color
+          const branch={...node,color,number}
+          const childLane=indent-num
+          const fork=native||parent.statusGroup?anchor:add('fork',branch,lane,id,{indent,parent})
+          return {id,fork,branch,childLane,num}
         })
         for(const j of jobs){
-          const {id,fork,branch,childLane}=j
+          const {id,fork,branch,childLane,num}=j
           const worker=add('worker',branch,childLane,id,{indent,parent})
           j.worker=worker
           const live=branch.state==='working'
-          links.push({from:fork,to:worker,color:branch.color,key:id+'-out',out:true,live})
+          links.push({from:fork,fromLane:lane,to:worker,color:branch.color,key:id+'-out',out:true,live,
+            subagent:native,fan:native||parent.direct?num:0,firstWorker:jobs[0].worker})
           descendants(branch,childLane,id)
           j.stop=entries.at(-1)
-          if(j.stop!==worker)links.push({from:worker,to:j.stop,color:branch.color,key:id+'-rail',spine:true,live})
+          if(j.stop!==worker)links.push({from:worker,to:j.stop,color:branch.color,key:id+'-rail',spine:true,live,subagent:native})
         }
-        for(const j of jobs.sort((a,b)=>(a.branch.ended||Infinity)-(b.branch.ended||Infinity))){
-          const {branch,id,childLane,stop}=j
-          if(!terminal(branch))continue
+        // Return the inner lanes first, so that a completed outer lane never cuts
+        // across its siblings. Ordinary handoffs keep their existing time order.
+        if(native||parent.direct)jobs.reverse()
+        else jobs.sort((a,b)=>(a.branch.ended||Infinity)-(b.branch.ended||Infinity))
+        for(const {branch,id,childLane,stop} of jobs){
+          if(!terminal(branch)&&!branch.advanced)continue
           const join=add('join',branch,lane,id,{parent,indent,multiple:jobs.length>1})
-          links.push({from:stop,fromLane:childLane,to:join,color:branch.color,key:id+'-in'})
+          links.push({from:stop,fromLane:childLane,to:join,color:branch.color,key:id+'-in',subagent:native})
         }
       }
     }
+    const leadTask=(label,state,id)=>{
+      const from=entries.at(-1)
+      const node={...root,task:label,state,children:[],steps:[],summary:'',leadStep:true}
+      const task=add('task',node,0,id)
+      links.push({from,to:task,color:root.color,key:id+'-main',spine:true,live:state==='working'})
+    }
+    if(root.direct&&root.before)leadTask(root.before,'done','lead-before')
     descendants(root,0,'root')
+    if(root.direct&&root.resume&&root.children.every(terminal))
+      leadTask(root.resume.title,root.resume.state,'lead-'+root.resume.id)
     const single=!root.children.length
     const tail=recent(root)
     const latestSteps=single?root.steps.filter(s=>compact(s.text)!==tail).slice(-4):[]
     for(const [i,s] of latestSteps.entries())add('step',root,0,'step-'+i,{step:s})
-    const resume=single || terminal(root) || root.children.every(terminal) || root.state==='waiting'
+    const resume=!root.statusGroup&&(single || terminal(root) || root.children.every(terminal) || root.state==='waiting')
     if(resume && (!single || latestSteps.length || tail!==root.task)){
       add('end',root,0,'root')
     }
     if(entries.length===1)start.only=true
-    if(entries.length>1)links.unshift({from:start,to:entries.at(-1),color:root.color,key:'spine',spine:true})
-    return {entries,links,width:Math.max(...entries.map(e=>e.indent)),wide:viewport.clientWidth>=295}
+    if(entries.length>1){
+      const from=root.direct&&root.before?entries[1]:start
+      const to=entries.at(-1).node.leadStep?entries.at(-2):entries.at(-1)
+      if(from!==to)links.unshift({from,to,color:root.color,key:'spine',spine:true})
+    }
+    return {entries,links,native:numbers.size>0,width:Math.max(...entries.map(e=>e.indent)),wide:viewport.clientWidth>=295}
   }
   function alternate(key,id){
     const palette=['var(--violet)','var(--orange)','light-dark(#09957b,#49c5a6)','light-dark(#ce4f8e,#e790c0)']
@@ -454,23 +583,44 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
   }
   function headline(item,line){
     const {node,role,parent,multiple}=item
-    const name=n=>el('span','name',n.name)
+    const name=n=>el('span','name',displayName(n))
     const heading=el('strong')
-    if(role==='fork')heading.append(t('Assigned to ','分派给 '),name(node))
+    if(role==='task'){
+      heading.className='agent'
+      heading.append(el('span','name',node.leadStep?node.name:t('Current task','当前任务')))
+    }
+    else if(role==='fork')heading.append(t('Assigned to ','分派给 '),name(node))
     else if(role==='join'){
-      if(multiple)heading.append(node.name+' · ')
-      heading.append(node.state==='failed'?t('Failed · Back to ','任务失败，返回 '):node.state==='cancelled'?t('Cancelled · Back to ','已取消，返回 '):t('Result sent to ','结果返回 '),name(parent))
+      if(node.number)heading.append('#'+node.number+' · ')
+      else if(multiple)heading.append(node.name+' · ')
+      if(node.advanced)heading.append(t('Next stage','进入下一阶段'))
+      else if(node.state==='closed')heading.append(t('Back to ','汇回 '),name(parent))
+      else if(parent.statusGroup)heading.append(t('Back to ','回到 '),name(parent),t('',' 主线'))
+      else heading.append(node.state==='failed'?t('Failed · Back to ','任务失败，返回 '):node.state==='cancelled'?t('Cancelled · Back to ','已取消，返回 '):t('Result sent to ','结果返回 '),name(parent))
     } else {
       heading.className='agent'
-      heading.append(name(node))
+      heading.append(el('span','name',node.name))
+      if(node.number){
+        const tag=el('span','ordinal')
+        tag.append(el('span','kind',t('Subagent ','子智能体 ')),'#'+node.number)
+        heading.append(tag)
+      }
     }
     line.append(heading)
-    if(role==='begin'&&!item.only)line.append(el('span','status',t('Main task','主任务')))
-    else if(role!=='fork'&&role!=='join')line.append(el('span','status',stateNames.get(node.state)))
+    if(role==='begin'&&!item.only){
+      const leadDone=node.statusGroup&&!node.direct&&node.state==='done'
+      line.append(el('span','status',(node.direct||node.mainLine)?t('Lead','主线'):leadDone?t('Lead · Turn complete','主线 · 本轮已结束'):t('Main task','主任务')))
+    }
+    else if(role!=='fork'&&role!=='join'){
+      const waiting=node.subagent&&node.state==='unknown'
+      const label=node.advanced?t('Switched','已切换'):waiting?t('Awaiting status','等待回执'):stateNames.get(node.state)
+      line.append(el('span','status',label))
+    }
   }
   function caption(item){
     const {node,role}=item
     switch(role){
+      case 'task': return node.task
       case 'begin': return node.task||recent(node)||t('Current task','当前任务')
       case 'fork': return node.task||t('Subtask','协作任务')
       case 'step': return compact(item.step.text)
@@ -486,7 +636,7 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
     const owner=junction?parent:node
     const name=role==='join'?parent:node
     const state=(role==='begin'&&!item.only)||junction||role==='step'?'':node.state
-    const details=el('details','item '+role+' '+state)
+    const details=el('details','item '+role+' '+state+(node.number?' subagent':''))
     details.style.setProperty('--node-ink',owner.color)
     details.style.setProperty('--ink',name.color)
     details.style.setProperty('--lane',String(lane))
@@ -494,7 +644,7 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
     const summary=el('summary')
     summary.title=t('Show or hide task details','展开或收起任务详情')
     const mark=badge(owner)
-    mark.title=owner.name
+    mark.title=displayName(owner)
     const copy=el('div','copy'),line=el('div','line')
     if(role!=='step')headline(item,line)
     if(role!=='step'){
@@ -503,7 +653,7 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
       line.append(chevron)
       copy.append(line)
     }
-    copy.append(el('div','text',caption(item)))
+    if(role!=='begin'||!node.mainLine)copy.append(el('div','text',caption(item)))
     if(role==='worker'&&node.summary&&node.task&&node.task!==node.summary&&!terminal(node)){
       copy.append(el('div','text',node.summary))
     }
@@ -524,24 +674,47 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
   }
   let plan=null,prevLinks=new Set(),shown=null,lastTree='',lastOptions=''
   const NS='http://www.w3.org/2000/svg'
-  function redraw(animate=false){
+  const clockMs=()=>typeof performance==='undefined'?Date.now():performance.now()
+  function redraw(animate=false,initial=false){
     if(!plan||!timeline.clientWidth)return
     const width=timeline.clientWidth
-    const space=Math.min(66,Math.max(28,Math.min(width*.17,(width-162)/Math.max(1,plan.width))))
+    // Reserve room for the task first. Deep trees keep a separate axis for
+    // every ancestor, even in a narrow sidebar.
+    const compact=plan.native||plan.width>3
+    const room=compact?width-Math.min(80,width*.19)-Math.min(222,width*.51):width-162
+    const minSpace=compact?(width<271?19:width<350?23:26):28
+    const space=Math.min(66,Math.max(minSpace,Math.min(width*.17,room/Math.max(1,plan.width))))
     timeline.style.setProperty('--space',space+'px')
     const margin=plan.entries[0].mark.offsetLeft
     for(const item of plan.entries){
       item.y=item.element.offsetTop+item.summary.offsetHeight/2
       item.x=item.mark.offsetLeft
     }
+    for(let i=1;i<plan.entries.length;i++)plan.entries[i].beforeY=plan.entries[i-1].y
     const byKey=new Map(Array.from(rails.children,p=>[p.dataset.key,p]))
     const keys=new Set()
     const pathNodes=[]
+    const tick=clockMs()
+    const motion=animate&&!reducedMotion()
+    let lastReturn=0
+    const ease={duration:340,easing:'cubic-bezier(.22,.62,.32,1)'}
+    // Keep existing marks aligned when a new sibling needs a lane.
+    for(const item of plan.entries){
+      const old=item.before
+      if(motion&&old&&item.summary.animate&&(old.x!==item.x||old.y!==item.y)){
+        item.summary.animate([{transform:'translate('+(old.x-item.x)+'px,'+(old.y-item.y)+'px)'},
+          {transform:'translate(0,0)'}],ease)
+      }
+      item.before=null
+    }
     for(const link of plan.links){
       const {from,to,key,spine,color}=link
       const x0=link.fromLane!=null?margin+link.fromLane*space:from.x
-      const y0=from.y,y1=to.y,x1=to.x
-      const len=Math.min(113,y1-y0),k=len*.62
+      // Stagger simultaneous forks along the parent and keep each curve clear
+      // of the first worker icon, even if the preceding details are expanded.
+      const shift=link.fan?link.fan*Math.min(18,(link.firstWorker.y-from.y)/5):0
+      const y0=from.y+shift,y1=to.y,x1=to.x
+      const len=Math.min(113,(link.fan?link.firstWorker.y:y1)-y0),k=len*.62
       const start=link.out?y0:y1-len,end=start+len
       const d=spine?'M'+x0+' '+y0+'V'+y1:
         'M'+x0+' '+y0+'V'+start+'C'+x0+' '+(start+k)+' '+x1+' '+(end-k)+' '+x1+' '+end+'V'+y1
@@ -550,25 +723,87 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
         path=document.createElementNS(NS,'path')
         path.dataset.key=key
         path.setAttribute('pathLength','1')
-        if(animate&&!prevLinks.has(key)&&!spine)path.setAttribute('class','new')
+        // A work transition may be the very first snapshot of a new flow.
+        // Draw only new work on initial open. Retained history stays still.
+        const fresh=motion&&!prevLinks.has(key)&&(!initial||link.live)
+        if(fresh&&key!=='spine'){
+          const anchor=Math.max(0,(from.ready||0)-tick)
+          const delay=Math.round(Math.min(2600,Math.max(anchor,link.out?0:lastReturn))+(link.fan||0)*235)
+          const travel=Math.round(Math.min(875,625+Math.max(0,y1-y0-78)*.95))
+          path.setAttribute('class','new')
+          path.style.animationDelay=delay+'ms'
+          path.style.animationDuration=travel+'ms'
+          if(!spine||to.role==='task'){
+            to.appear=tick+delay+Math.round(travel*.77)
+            to.ready=tick+delay+Math.round(travel*.91)
+            if(!link.out)lastReturn=delay+205
+          }
+        }
       }
       path.dataset.live=link.live?'1':'0'
+      path.dataset.subagent=link.subagent?'1':'0'
       path.style.color=color
       path.style.stroke=color
+      const prior=Number(path.dataset.bottom)
+      const shape=path.getAttribute?.('d')
       path.setAttribute('d',d)
+      if(motion&&!spine&&shape&&shape!==d&&path.animate){
+        path.animate([{d:'path("'+shape+'")'},{d:'path("'+d+'")'}],ease)
+      }
+      if(spine){
+        path.dataset.bottom=String(y1)
+        // The lead grows below its last visible junction. Do not erase old rails.
+        if(motion&&path.animate){
+          const base=prior>y0?prior:key==='spine'?
+            (plan.entries.find(e=>e.role==='worker'&&e.node.state==='working')?.beforeY??y0):y1
+          if(y1>base+2){
+            const offset=(y1-base)/(y1-y0)
+            path.animate([{strokeDasharray:'1 1',strokeDashoffset:String(offset)},
+              {strokeDasharray:'1 1',strokeDashoffset:'0'}],{duration:Math.min(1100,460+(y1-base)*.84),easing:'ease-out'})
+          }
+        }
+      }
       pathNodes.push(path)
       keys.add(key)
+    }
+    if(motion)for(const item of plan.entries){
+      if(item.appear&&item.appear+460>tick){
+        item.element.className+=' arrive'
+        item.element.style.setProperty('--arrive',Math.round(item.appear-tick)+'ms')
+      }
     }
     for(const [key,path] of byKey)if(!keys.has(key))path.remove()
     pathNodes.forEach((path,i)=>{if(rails.children[i]!==path)rails.insertBefore(path,rails.children[i]||null)})
     prevLinks=keys
   }
+  const media=window.matchMedia?.('(prefers-reduced-motion: reduce)')
+  let motionOverride
+  function reducedMotion(){return motionOverride??Boolean(media?.matches)}
+  function motionSettings(){
+    const paused=reducedMotion(),button=$('#motion')
+    timeline.dataset.motion=paused?'off':'on'
+    button.dataset.paused=paused?'yes':'no'
+    button.title=paused?t('Enable motion','开启动效'):t('Pause motion','暂停动效')
+    button.setAttribute('aria-label',button.title)
+    if(paused){
+      for(const path of rails.children){
+        path.setAttribute('class','')
+        for(const a of path.getAnimations?.()||[])a.cancel()
+      }
+      for(const row of plan?.entries||[]){
+        row.element.classList?.remove('arrive')
+        for(const a of row.summary.getAnimations?.()||[])a.cancel()
+      }
+    }
+  }
+  $('#motion').addEventListener('click',()=>{motionOverride=!reducedMotion();motionSettings()})
+  media?.addEventListener?.('change',()=>{if(motionOverride==null)motionSettings()})
   function nearBottom(){return viewport.scrollHeight-viewport.clientHeight-viewport.scrollTop<44}
   function updateLatest(){latest.hidden=!plan||nearBottom()}
   function toLatest(){viewport.scrollTop=viewport.scrollHeight;updateLatest()}
   latest.addEventListener('click',toLatest)
   viewport.addEventListener('scroll',updateLatest,{passive:true})
-  function render(root,id){
+  function render(root,id,resizing=false){
     const identity=JSON.stringify([id,root.id])
     const switching=identity!==shown
     const tree=JSON.stringify(root)
@@ -578,28 +813,41 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
     const focus=!switching && plan?.entries.find(i=>i.summary===document.activeElement)?.id
     if(switching){
       expanded.clear();fullHistory.clear();prevLinks.clear();rails.replaceChildren()
+      numbers.clear();counts.clear()
     }
     shown=identity
     empty.hidden=true;timeline.hidden=false
-    const oldRows=new Set(plan?.entries.map(e=>e.id))
+    const oldRows=new Map(switching?[]:plan?.entries.map(e=>[e.id,e]))
     plan=makePlan(data(root))
-    rows.replaceChildren(...plan.entries.map(buildRow))
-    if(!switching){
-      for(const row of plan.entries){
-        if(!oldRows.has(row.id)&&['worker','join','end'].includes(row.role))row.element.className+=' arrive'
-      }
+    const running=plan.entries.some(e=>e.node.state==='working'&&
+      (e.role==='task'||e.role==='worker'||e.role==='end'||e.only))
+    timeline.dataset.active=running?'yes':'no'
+    for(const row of plan.entries){
+      const prev=oldRows.get(row.id)
+      if(!prev)continue
+      row.before=prev
+      row.appear=prev.appear
+      row.ready=prev.ready
     }
-    redraw(!switching)
+    rows.replaceChildren(...plan.entries.map(buildRow))
+    redraw(!resizing&&(!switching||running),switching)
     lastTree=tree
     if(focus)plan.entries.find(i=>i.id===focus)?.summary.focus({preventScroll:true})
-    if(follow)toLatest()
+    const adding=!switching&&plan.entries.some(e=>!oldRows.has(e.id))
+    if(follow&&adding&&viewport.scrollTo&&!reducedMotion()){
+      viewport.scrollTo({top:viewport.scrollHeight,behavior:'smooth'})
+    }else if(follow)toLatest()
     else viewport.scrollTop=scrollTop
     updateLatest()
   }
   function message(heading,text=''){
     if(!empty.hidden && $('#empty b').textContent===heading && $('#empty p').textContent===text)return
     empty.hidden=false;timeline.hidden=true;latest.hidden=true;plan=null;shown=null;lastTree=''
+    timeline.dataset.active='no'
     rows.replaceChildren();rails.replaceChildren()
+    peers.replaceChildren();peers.hidden=true;peerKey=''
+    $('#grouping').hidden=true
+    numbers.clear();counts.clear()
     $('#empty b').textContent=heading
     $('#empty p').textContent=text
   }
@@ -609,10 +857,10 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
   }
   function options(sessions,selected){
     const choices=sessions.filter(s=>s&&typeof s.id==='string').map(s=>{
-      const title=compact(s.title)
+      const title=taskOf(s)
       const tag=provider(s.agent).name
       const history=title.startsWith('历史 · ')||title.startsWith('History · ')
-      return [s.id,(history?title+' · '+tag:tag+(title?' · '+title:''))]
+      return [s.id,history?title+' · '+tag:tag+(title&&title.toLowerCase()!==tag.toLowerCase()?' · '+title:'')]
     })
     const fingerprint=JSON.stringify([locale,choices])
     if(lastOptions!==fingerprint){
@@ -623,17 +871,344 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
     picker.value=choices.some(([id])=>id===selected)?selected:''
     picker.title=picker.selectedOptions[0]?.textContent||t('Choose a session','选择会话')
   }
+  // A status layout groups two current host rows, never a native call or a
+  // recorded dispatch. Do not open a journal or derive parentage from AI names.
+  let pair=null,separate=false,sequence=0
+  const active=s=>s.state==='working'||s.state==='waiting'
+  const taskOf=s=>compact(s.assignment)||compact(s.title)
+  function specific(s){
+    const title=taskOf(s).toLowerCase()
+    return title&&title!==provider(s.agent).name.toLowerCase()&&title!==compact(s.agent).toLowerCase()
+  }
+  function phaseNumber(title){
+    const hit=compact(title).match(/(?:^|[\s·(【\[])(?:(?:phase|阶段)\s*[-#]?\s*(\d+)\b|第\s*(\d+)\s*阶段)/i)
+    return hit?Number(hit[1]||hit[2]):null
+  }
+  function statusGroup(sessions,selected){
+    const rows=sessions.filter(s=>s?.id)
+    const lead=rows.find(s=>s.id===selected)
+    if(!lead||separate||new Set(rows.map(s=>s.id)).size!==rows.length){pair=null;return}
+    let parent,worker,kind
+    const previous=pair
+    if(pair){
+      parent=rows.find(s=>s.id===pair.lead)
+      worker=rows.find(s=>s.id===pair.worker)
+      // Session IDs are opaque and scoped by the worker. An index alone
+      // cannot carry a relationship over to a later snapshot.
+      if(!parent||!worker||parent.stable===false||worker.stable===false||
+        (manual&&manual!==parent.id)||(!manual&&selected!==parent.id&&selected!==worker.id)||
+        (pair.kind!=='manual'&&(
+          (!manual&&(['failed','cancelled'].includes(parent.state)||
+            (parent.state==='done'&&rows.length!==2)))||
+          rows.some(s=>s!==parent&&s!==worker&&active(s))||
+          taskOf(parent)!==pair.leadTask||!!parent.assignment!==pair.leadAssigned||
+          (worker.assignment&&worker.assignment!==pair.task)||
+          (!worker.assignment&&active(worker)&&worker.title!==pair.title&&taskOf(worker)!==pair.task)))||
+        (pair.finished&&active(worker))||
+        (terminal(worker)&&worker.assignment&&worker.assignment!==pair.task)){
+        pair=null
+      }else kind=pair.kind
+    }
+    if(!pair){
+      const live=rows.filter(active)
+      const assigned=live.filter(s=>s.assignment)
+      const prevLead=rows.find(s=>s.id===previous?.lead),prevWorker=rows.find(s=>s.id===previous?.worker)
+      const continuing=prevLead?.stable&&prevWorker?.stable&&active(prevWorker)&&
+        !['failed','cancelled'].includes(prevLead.state)&&(!manual||manual===prevLead.id)&&
+        (manual||rows.length===2)&&!live.some(s=>s!==prevLead&&s!==prevWorker)&&
+        specific(prevWorker)&&previous.leadTask===taskOf(prevLead)&&
+        (previous.finished||(phaseNumber(previous.task)!=null&&phaseNumber(taskOf(prevWorker))>phaseNumber(previous.task)))
+      if(continuing){
+        parent=prevLead;worker=prevWorker;kind=previous.kind
+      }else if(manual){
+        // Pinning a lead is a display choice. With one active task, render
+        // it directly below the pinned row, even on title-only API versions.
+        parent=lead
+        const others=live.filter(s=>s!==parent)
+        if(others.length!==1||!specific(others[0]))return
+        worker=others[0]
+        const titleOnlyLead=parent.state==='done'||(parent.state==='working'&&!parent.assignment)
+        if(!worker.assignment&&(!titleOnlyLead||worker.state!=='working'))return
+        kind='pinned'
+      }else if(live.length===1&&rows.length===2){
+        worker=live[0]
+        parent=rows.find(s=>s!==worker)
+        // After a reload the lead may already have ended its turn. Avoid
+        // choosing between two named tasks or assuming a failed lead delegated.
+        if(parent.state!=='done'||specific(parent)||worker.state!=='working'||!specific(worker))return
+        kind='background'
+      }else{
+        if(live.length!==2||assigned.length!==1)return
+        worker=assigned[0]
+        parent=live.find(s=>s!==worker)
+        if(!parent||!specific(worker))return
+        kind='task'
+      }
+    }
+    // A reused tab may keep its previous title when the host drops task.title.
+    const keep=pair&&!worker.assignment&&(terminal(worker)||worker.title===pair.title)
+    const task=keep?pair.task:taskOf(worker)
+    if(!pair||pair.task!==task){
+      const number=parent.stable===false||worker.stable===false?0:++sequence
+      // Store only observed stages on this stable pair in this visible panel.
+      const same=previous?.worker===worker.id&&previous.lead===parent.id&&parent.stable&&worker.stable
+      const stages=same?[...(previous.stages||[])]:[]
+      if(same&&previous.child&&previous.task!==task){
+        const before=phaseNumber(previous.task),after=phaseNumber(task)
+        if(before!==null&&after!==null&&after<before)stages.length=0
+        else if(previous.finished)stages.push(previous.child)
+        else if(before!==null&&after>before)stages.push({...previous.child,state:'unknown',advanced:true,
+          summary:t('No final status received','未收到上阶段结束状态')})
+      }
+      pair={lead:parent.id,worker:worker.id,task,kind,number,stages,
+        leadTask:taskOf(parent),leadAssigned:!!parent.assignment}
+    }
+    pair.stages??=[]
+    pair.title=worker.title
+    pair.finished=terminal(worker)
+    const child={id:'live-'+worker.id+'-'+pair.number,agent:worker.agent,task,state:worker.state,subagent:false,
+      started:pair.child?.started||(worker.state==='working'?worker.stateAt:undefined),
+      ended:pair.finished?worker.stateAt:undefined,children:[],steps:[]}
+    pair.child=child
+    const agentName=provider(worker.agent).name
+    const background=parent.state==='done'&&worker.state==='working'
+    const title=specific(parent)?taskOf(parent):background?
+      agentName+t(' is working in the background',' 正在后台执行'):
+      t('Coordinating ','协调 ')+agentName+t(' task',' 任务')
+    return {id:parent.id,agent:parent.agent,task:title,state:parent.state,statusGroup:true,children:[...pair.stages,child],steps:[]}
+  }
+  $('#separate').addEventListener('click',()=>{
+    if(!pair||!workspace||checking||detailed)return
+    manual=pair.lead
+    pair=null;separate=true;generation++
+    wake()
+  })
+  function showPeers(sessions,selected,linked){
+    const other=sessions.filter(s=>s?.id&&s.id!==selected&&s.id!==linked)
+    const key=JSON.stringify([locale,selected,linked,other])
+    if(key===peerKey)return
+    peerKey=key
+    peers.replaceChildren()
+    peers.hidden=!other.length
+    if(!other.length)return
+    peers.append(el('h2','',t('Other agents in this workspace','同一工作区的其他 AI')))
+    for(const s of other.slice(0,4)){
+      const node=provider(s.agent),button=el('button','peer')
+      button.type='button'
+      button.style.setProperty('--node-ink',node.color)
+      button.style.setProperty('--ink',node.color)
+      const copy=el('span','copy'),line=el('span','line')
+      line.append(el('strong','name',node.name),el('span','status',stateNames.get(s.state)||stateNames.get('unknown')))
+      copy.append(line)
+      const title=taskOf(s)
+      if(title&&title.toLowerCase()!==node.name.toLowerCase())copy.append(el('span','text',title))
+      button.append(badge(node),copy)
+      button.onclick=()=>{
+        if(!button.isConnected||checking||!workspace||detailed)return
+        picker.value=s.id
+        selectSession()
+      }
+      if(!linked&&s.stable&&sessions.find(a=>a.id===selected)?.stable&&active(s)){
+        const row=el('div','peer-row'),link=el('button','attach',t('Link as branch','设为分支'))
+        link.type='button'
+        link.onclick=()=>{
+          if(!link.isConnected||checking||!workspace||detailed)return
+          manual=selected;separate=false;generation++
+          pair={lead:selected,worker:s.id,kind:'manual',task:taskOf(s),title:s.title,number:++sequence}
+          wake()
+        }
+        row.append(button,link)
+        peers.append(row)
+      }else peers.append(button)
+    }
+  }
+  // Reconcile only matching branches in the same flow. A late status-only
+  // receipt may omit a nested subtree that was already shown in this panel.
+  function mergeObserved(old,node){
+    if(!old||old.id!==node.id)return node
+    if(terminal(old)&&!terminal(node))return old
+    // Give the latest explicit parent links priority, even if a nested
+    // spawn was initially seen before its parent appeared.
+    const index=(n,map=new Map())=>{
+      map.set(n.id,n)
+      for(const child of list(n.children))index(child,map)
+      return map
+    }
+    const previous=index(old),current=index(node)
+    function fold(n,closed){
+      const before=previous.get(n.id)||{}
+      const keep=confirmed(before)&&!confirmed(n)||before.state==='closed'&&!terminal(n)
+      const state=keep?before.state:closed&&!terminal(n)?'closed':n.state
+      const children=current.has(n.id)?list(n.children).slice():[]
+      children.push(...list(before.children).filter(c=>!current.has(c.id)))
+      const ended=keep?before.ended:n.ended||(Number.isFinite(closed)?closed:before.ended)
+      const summary=keep?before.summary:n.summary
+      return {...n,state,ended,summary,
+        children:children.length?children.map(c=>fold(c,terminal({state})?(ended||true):undefined)):n.children}
+    }
+    return fold(node,undefined)
+  }
+  const directRuns=new Map()
+  const directKey=id=>typeof id==='string'&&id.startsWith('direct:')
+  function directChoices(frames){
+    const now=Date.now()
+    for(const f of list(frames)){
+      if(!f?.flow||!f.node?.id)continue
+      const prior=directRuns.get(f.node.id)
+      const node=prior?.flow===f.flow?mergeObserved(prior.node,f.node):f.node
+      directRuns.set(node.id,{...f,node,seen:now})
+    }
+    const flows=new Map()
+    const incoming=new Set(list(frames).map(f=>f?.flow))
+    for(const [key,f] of directRuns){
+      if(incoming.size&&!incoming.has(f.flow)&&terminal(f.node)){
+        directRuns.delete(key);continue
+      }
+      const id='direct:'+f.flow
+      let flow=flows.get(id)
+      if(!flow){
+        flow={id,agent:'antigravity',title:f.lead||t('Background Codex','后台调用 Codex'),
+          state:'done',children:[]}
+        flows.set(id,flow)
+      }
+      let node=f.node
+      // Heartbeat loss is not a successful return.
+      if(!terminal(node)&&now-f.seen>5000){
+        const stale=n=>({...n,state:terminal(n)?n.state:'unknown',children:list(n.children).map(stale)})
+        node={...stale(node),summary:t('Waiting for a status update','暂未收到进度更新')}
+      }
+      if(f.before&&!flow.before)flow.before=f.before
+      if(f.resume)flow.resume=f.resume
+      flow.children.push(node)
+    }
+    for(const f of flows.values()){
+      f.children.sort((a,b)=>a.started-b.started)
+      f.state=['working','waiting','unknown','failed','cancelled'].find(k=>f.children.some(n=>n.state===k))||'done'
+      f.started=f.children[0].started
+      f.updated=Math.max(...f.children.map(n=>n.ended||n.started||0))
+    }
+    return [...flows.values()].sort((a,b)=>Number(active(b))-Number(active(a))||b.started-a.started)
+  }
+  function drawDirect(flow){
+    ordinary=null
+    pair=null
+    $('#grouping').hidden=true
+    const count=flow.children.length+Number(!!flow.before)+Number(!!flow.resume)
+    const finished=flow.children.every(terminal)&&(!flow.resume||terminal(flow.resume))
+    const modeText=detailed?t('Local history','本地记录'):t('Basic','基础模式')
+    $('#mode-label').textContent=modeText+' · '+(flow.resume&&!finished?
+      t('Lead resumed','主线继续执行'):finished?
+      t('Retained stages · '+count,'已保留 '+count+' 个阶段'):
+      t('Live background events','后台实时事件'))
+    note('')
+    render({...flow,task:flow.title,direct:true,statusGroup:true,steps:[]},flow.id)
+    showPeers([],flow.id)
+    updateLatest()
+  }
+  function drawStages(track,sessions){
+    ordinary=null
+    localize()
+    const last=track.children.at(-1)
+    const agent=provider(last.agent).name
+    const task=track.parentTitle||(track.state==='done'&&last.state==='working'?
+      agent+t(' is working in the background',' 正在后台执行'):t('Coordinating ','协调 ')+agent+t(' task',' 任务'))
+    const attached=pair?.kind==='manual'&&pair.lead===track.parentId&&pair.worker===track.workerId
+    pair={lead:track.parentId,worker:track.workerId,kind:attached?'manual':'recorded',restored:true}
+    $('#mode-label').textContent=t('Basic · Retained stages · '+track.children.length,'基础模式 · 已保留 '+track.children.length+' 个阶段')
+    $('#grouping').hidden=false
+    const basis=attached?t('Manually linked','已手动连接分支'):manual===track.parentId?t('Grouped under the selected lead','按所选主线归组'):t('Grouped by task status','按任务状态归组')
+    $('#basis').textContent=basis
+    $('#basis').title=t('Observed host statuses only. The API does not identify the sender.','仅保留已观察到的状态，基础接口未提供发起方标识。')
+    $('#separate').textContent=t('Show separately','分开显示')
+    $('#separate').hidden=!track.parentId
+    note(track.volatile?t('Storage unavailable. Keeping this graph in memory.','无法写入本地数据，本次仅在内存保留。'):'')
+    const children=track.children.map(n=>n.advanced?{...n,summary:t('No final status received','未收到上阶段结束状态')}:n)
+    render({...track,task,children,statusGroup:true,steps:[]},track.id)
+    showPeers(sessions,track.parentId,track.workerId)
+    updateLatest()
+  }
+  // A normal turn travels down the lead rail. It never fabricates a
+  // delegation, nor does a polling tick count as a new user instruction.
+  let ordinary=null,turnNumber=0
+  function singleTask(root,session,report){
+    if(!root||list(root.children).length||list(root.steps).length)return root
+    if(!report&&!active(root)&&!terminal(root))return root
+    const id=session?.id||root.id
+    const agent=provider(root.agent)
+    const informative=s=>s&&![agent.name,root.agent,'agent','AI'].some(name=>compact(name).toLowerCase()===s.toLowerCase())
+    const label=[report?.title,session?.assignment,session?.brief,root.task,session?.title].map(compact).find(informative)
+    const before=ordinary?.id===id&&ordinary.provider===agent.name&&(!ordinary.report||report)?ordinary:null
+    const next=!before||report&&before.report&&before.report!==report.id||
+      (active(root)&&terminal(before))||(!report&&active(root)&&session?.assignment&&
+        before.label&&label!==before.label&&session.stateAt!==before.at)
+    const prior=next?null:before
+    const keep=prior?.label&&!report&&!session?.assignment&&!session?.brief
+    const task=(keep?prior.label:label)||prior?.label||''
+    ordinary={id,provider:agent.name,report:report?.id,label:task,at:session?.stateAt,state:root.state,
+      key:prior?.key||'turn-'+(++turnNumber)}
+    return {...root,task:task||(active(root)?t('Processing your request','正在处理当前请求'):t('Current request','本轮请求')),mainLine:ordinary.key}
+  }
   function drawSnapshot(snapshot){
     const sessions=list(snapshot.sessions)
-    if(snapshot.follow===true)manual=''
-    options(sessions,manual)
+    const flows=workspace&&!unkeyed?directChoices(snapshot.liveRuns):[]
+    const basic=snapshot.statusOnly&&!detailed&&workspace&&!unkeyed
+    const track=basic&&snapshot.statusTrace?.children?.length?snapshot.statusTrace:null
+    if(snapshot.follow===true&&!directKey(manual)&&manual!==track?.id)manual=''
+    const saved=track?[{id:track.id,agent:track.agent,title:t('Retained stages','阶段轨迹')+' · '+track.children.length}]:[]
+    options([...sessions,...flows,...saved],manual)
     if(manual&&!picker.value)manual=''
-    note(clean(snapshot.notice))
-    if(snapshot.root)render(snapshot.root,snapshot.selectedId)
+    $('#separate').hidden=false
+    const preferred=flows.find(f=>f.id===manual)
+    const current=flows[0]
+    const pinnedLead=manual&&basic&&!separate&&flows.length===1&&
+      sessions.filter(s=>s.agent==='antigravity').length===1&&
+      sessions.some(s=>s.id===manual&&s.agent==='antigravity')
+    if(preferred)return drawDirect(preferred)
+    const main=basic&&snapshot.mainTask
+    if(main&&(!manual||manual===main.sessionId)&&!separate&&pair?.kind!=='manual'&&!active(current||{})){
+      localize()
+      if(main.reported)$('#mode-label').textContent=t('Basic · Current task','基础模式 · 当前任务')
+      $('#grouping').hidden=true
+      pair=null
+      note(main.volatile?t('Task kept in memory only','本次任务仅在内存保留'):'')
+      const session=sessions.find(s=>s.id===main.sessionId)
+      const task={...main,task:main.title,steps:[],children:[]}
+      render(singleTask(task,session,main),main.sessionId||main.id)
+      showPeers(sessions,main.sessionId)
+      updateLatest()
+      return
+    }
+    const otherLink=pair?.kind==='manual'&&(pair.lead!==track?.parentId||pair.worker!==track?.workerId)
+    if(track&&!separate&&!otherLink&&(manual===track.id||((!manual||manual===track.parentId)&&
+        (!current||(!active(current)&&track.updated>current.updated)))))return drawStages(track,sessions)
+    if(current&&(!manual||pinnedLead)&&(active(current)||!detailed))return drawDirect(current)
+    localize()
+    if(pair?.restored)pair=null
+    const grouped=basic&&snapshot.root&&!list(snapshot.root.children).length&&statusGroup(sessions,snapshot.selectedId)
+    if(grouped)ordinary=null
+    else pair=null
+    $('#grouping').hidden=!grouped
+    if(grouped){
+      $('#basis').textContent=pair.kind==='manual'?t('Manually linked','已手动连接分支'):
+        pair.kind==='pinned'?t('Grouped under the selected lead','按所选主线归组'):t('Grouped by task status','按任务状态归组')
+      $('#basis').title=t('Display grouping only. The API does not identify who assigned this task.','仅用于展示，基础接口未提供发起方标识。')
+      $('#separate').textContent=t('Show separately','分开显示')
+    }
+    note(grouped?'':clean(snapshot.notice))
+    if(unkeyed)picker.disabled=true
+    if(snapshot.root){
+      const selected=sessions.find(s=>s.id===snapshot.selectedId)
+      const root=grouped||(basic||detailed?singleTask(snapshot.root,selected):snapshot.root)
+      render(root,grouped?.id||snapshot.selectedId)
+      showPeers(basic?sessions:[],grouped?.id||snapshot.selectedId,pair?.worker)
+      updateLatest()
+    }
     else if(sessions.length)message(t('Waiting for activity','等待任务记录'),t('You can select another session above.','可在上方选择其他会话。'))
+    else if(snapshot.statusOnly&&snapshot.notice)message(t('No live agent status','暂无实时状态'),t('The host did not report any active agents for this workspace.','Orca 未提供当前工作区的 AI 运行状态。'))
     else message(t('No tasks in this workspace','当前工作区暂无任务'),t('Start an agent in Orca. For detailed steps, choose Use local history above.','在 Orca 中启动 AI 任务，点击上方的「查看本地记录」可显示详细步骤。'))
   }
   let workspace,manual='',generation=0,busy=false,again=false,timeout=null,refreshContext=true
+  let unkeyed=false,checking=false
   const connected=Boolean(window.orca?.plugin?.request)
   function showPermission(open){
     permission.hidden=!open
@@ -641,6 +1216,10 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
   }
   // Invalidate pending reads and remove the previous workspace's data synchronously.
   function resetView(){
+    ordinary=null
+    directRuns.clear()
+    if(directKey(manual))manual=''
+    pair=null;separate=false;sequence=0
     generation++
     showPermission(false)
     expanded.clear();fullHistory.clear();prevLinks.clear()
@@ -648,11 +1227,13 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
     options([],manual);note('')
     if(!connected)message(t('Orca not connected','未连接 Orca'),t('Open Agent Weave in the Orca sidebar.','请从 Orca 右侧栏打开协作织流。'))
     else if(workspace===undefined)message(t('Reading current workspace…','正在读取当前工作区'))
-    else if(workspace)message(t('Loading sessions…','正在读取会话'))
-    else message(t('No workspace selected','未选择工作区'),t('Select a workspace to view activity.','选择一个工作区即可查看任务进度。'))
+    else if(workspace||unkeyed)message(t('Loading sessions…','正在读取会话'))
+    else message(t('No active workspace reported','暂未获取到当前工作区'),t('Select a workspace. If already selected, check the host connection. Retrying automatically.','请先选择工作区。若已选中，请检查主机连接，面板会自动重试。'))
   }
-  function setWorkspace(id){
-    if(workspace===id)return
+  function setWorkspace(id,limited=false){
+    checking=false
+    if(workspace===id&&unkeyed===limited){mode.disabled=!id;return}
+    unkeyed=limited
     workspace=id
     manual=''
     detailed=false
@@ -671,12 +1252,12 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
     if(connected)wake()
   })
   mode.addEventListener('click',()=>{
-    if(!workspace)return
+    if(checking||!workspace)return
     if(detailed)setDetailed(false)
     else showPermission(permission.hidden)
   })
   $('#allow').addEventListener('click',()=>{
-    if(workspace&&!permission.hidden)setDetailed(true)
+    if(!checking&&workspace&&!permission.hidden)setDetailed(true)
   })
   function dismiss(){
     showPermission(false)
@@ -699,19 +1280,42 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
       if(refreshContext||!workspace){
         const ctx=await orca.host.call('workspace.readContext',{})
         if(serial!==generation)return
+        let key=visibleId(ctx),limited=false
+        // The UI cannot see workspace IDs which contain paths. Ask the worker
+        // for a scoped key before requesting data or applying any consent.
+        if(!key){
+          const focus=await orca.plugin.request('snapshot',{focusOnly:true},{timeoutMs:12000})
+          if(serial!==generation)return
+          if(typeof focus?.selected!=='boolean')throw new Error('focus unavailable')
+          key=focus.selected&&typeof focus.workspaceKey==='string'&&focus.workspaceKey||null
+          limited=focus.selected&&!key
+        }
         refreshContext=false
-        setWorkspace(ctx?.workspaceId||null)
+        setWorkspace(key,limited)
         serial=generation
       }
-      if(!workspace)return
-      const input={workspaceId:workspace,locale,detailed}
-      if(manual)input.sessionId=manual
+      if(!workspace&&!unkeyed)return
+      const input={workspaceId:workspace,locale,detailed:!!workspace&&detailed}
+      if(manual&&!directKey(manual)&&!manual.startsWith('stages:'))input.sessionId=manual
       const snapshot=await orca.plugin.request('snapshot',input,{timeoutMs:12000})
       if(serial!==generation)return
       if(!snapshot || typeof snapshot!=='object')throw new Error('empty')
+      // Events may be delayed or dropped. Let the next tick resolve focus
+      // again instead of polling the old workspace indefinitely.
+      if(snapshot.workspaceChanged){
+        refreshContext=true
+        setWorkspace(undefined)
+        return
+      }
+      if(detailed&&snapshot.statusOnly){
+        detailed=false
+        manual=''
+        resetView()
+      }
       drawSnapshot(snapshot)
     }catch{
       if(serial!==generation)return
+      if(checking||refreshContext||unkeyed||detailed)setWorkspace(undefined)
       refreshContext=true
       if(plan)note(t('Showing the last update while we retry.','更新暂时中断，正在重试。当前显示上次记录。'))
       else message(t('Timeline unavailable','暂时无法读取任务记录'),t('Retrying automatically. You can also refresh above.','正在自动重试。也可以点击右上角刷新。'))
@@ -722,18 +1326,24 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
       again=false
     }
   }
-  picker.addEventListener('change',()=>{
+  function selectSession(){
+    if(checking||!workspace)return
+    ordinary=null
+    pair=null;separate=false
     manual=picker.value;generation++
     note('');message(t('Switching sessions…','正在切换会话'))
     wake()
-  })
+  }
+  picker.addEventListener('change',selectSession)
   $('#refresh').addEventListener('click',()=>{if(connected){refreshContext=true;wake()}})
   document.addEventListener('visibilitychange',()=>{
     if(!connected)return
     if(document.hidden){
+      pair=null
       clearTimeout(timeout)
+      generation++
       showPermission(false)
-      if(detailed){detailed=false;manual='';resetView()}
+      if(detailed||directRuns.size){detailed=false;manual='';resetView()}
     }else{refreshContext=true;wake()}
   })
   const observer=new ResizeObserver(()=>{
@@ -743,7 +1353,7 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
       const root=plan.entries[0].node
       const currentId=JSON.parse(shown)[0]
       lastTree=''
-      render(root,currentId)
+      render(root,currentId,true)
     }
     plan.wide=wide
     redraw();updateLatest()
@@ -751,13 +1361,33 @@ summary:hover .reveal,summary:focus-visible .reveal,[open] .reveal {opacity:1}
   observer.observe(timeline)
   resetView()
   if(!connected)return
+  function visibleId(ctx){
+    const id=ctx?.workspaceId
+    return typeof id==='string'&&id.trim()&&!id.includes('::')?id:null
+  }
+  // A status change is a refresh hint only. Always recheck the scoped
+  // snapshot rather than guessing the provider from a model name or event.
+  try{
+    orca.on('agent.status.changed',()=>{
+      if(!document.hidden&&!detailed)wake()
+    })
+  }catch{/* Older hosts still have the periodic refresh. */}
   orca.on('workspace.changed',({context})=>{
-    const id=context?.workspaceId||null
-    if(id!==workspace){
-      refreshContext=false
+    const id=visibleId(context)
+    if(context&&!id){
+      // A terminal rename also fires this event. Hide old data immediately
+      // but keep selection/consent only if the worker confirms the same key.
+      generation++
+      checking=true;refreshContext=true
+      showPermission(false);mode.disabled=true
+      options([],'');note('')
+      message(t('Checking workspace…','正在确认工作区'))
+      wake()
+    }else if(id!==workspace||checking||unkeyed){
+      refreshContext=!id
       setWorkspace(id)
       wake()
-    }
+    }else if(!detailed)wake()
   })
   wake()
 })()

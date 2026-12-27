@@ -56,7 +56,15 @@ test('runtime modules use only local imports and the documented read APIs',()=>{
     if(name.startsWith('./'))assert(existsSync(new URL(name,root)))
     else assert(allowed.includes(name),name)
   }
-  assert.doesNotMatch(runtime+ui,/\b(?:fetch|WebSocket|XMLHttpRequest|sendBeacon|execFile|spawn|writeFileSync|eval)\s*\(/)
+  assert.doesNotMatch(runtime+ui,/\b(?:fetch|WebSocket|XMLHttpRequest|sendBeacon|execFile|spawn|eval)\s*\(/)
+  // Only the isolated graph writer may replace the current basic-mode projection.
+  for(const file of readdirSync(root).filter(f=>f.endsWith('.mjs')&&f!=='phase-state.mjs')){
+    assert.doesNotMatch(text(file),/\b(?:writeFileSync|renameSync|unlinkSync|mkdirSync)\s*\(/)
+  }
+  assert.doesNotMatch(ui,/\bwriteFileSync\s*\(/)
+  const graphs=text('phase-state.mjs')
+  assert.match(graphs,/dir=join\(base,folder\)/)
+  assert.deepEqual([...graphs.matchAll(/projection\('([^']+)',workspace/g)].map(m=>m[1]).sort(),['status-v2','task-v1'])
   assert.doesNotMatch(ui,/<(?:script|img|iframe|link)\b[^>]+(?:src|href)=|\.innerHTML\s*=/i)
   const methods=Array.from((runtime+ui).matchAll(/\bcall\(['"]([a-zA-Z.]+)['"]/g),m=>m[1])
   assert.deepEqual([...new Set(methods)].sort(),['agents.list','workspace.list','workspace.readContext'])

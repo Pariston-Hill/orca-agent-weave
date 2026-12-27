@@ -18,7 +18,7 @@ export function clean(value, maxLength=100) {
 }
 const aliases = new Map(Object.entries({
   'claude-code':'claude','gemini-cli':'gemini','codex-cli':'codex','qwen':'qwen-code','google-gemini':'gemini',
-  'cursor-agent':'cursor','agy':'antigravity','gh-copilot':'copilot','qodercli':'qoder','opencode2':'opencode','kimi-cli':'kimi'
+  'cursor-agent':'cursor','agy':'antigravity','google-antigravity':'antigravity','antigravity-cli':'antigravity','gh-copilot':'copilot','qodercli':'qoder','opencode2':'opencode','kimi-cli':'kimi'
 }))
 export function agentKey(a) {
   const key=String(a||'').toLowerCase().trim().replace(/\s+/g,'-')
@@ -88,7 +88,10 @@ export function parseDelegation(command,depth=0) {
     }
     task=option(args,['--prompt','-p','--prompt-interactive','--message','--query','-q','--print'])
     if(!task||task.startsWith('-')){
-      const rest=args.slice()
+      // An explicit "-" passes the task via stdin. Report the call, never
+      // inspect redirected files or infer instructions from the shell text.
+      const stdin=agent==='codex'&&args[0]==='exec'&&args.at(-1)==='-'
+      const rest=stdin?args.slice(0,-1):args.slice()
       if(['exec','run','chat','-p','--print'].includes(rest[0]))rest.shift()
       const parts=[]
       while(rest.length){
@@ -98,6 +101,7 @@ export function parseDelegation(command,depth=0) {
         if(!tok.startsWith('-'))parts.push(tok)
       }
       task=parts.join(' ')
+      if(!task&&stdin)task=adapterLabel('Background Codex task','Codex 后台任务')
       if(!task)return null
     }
   }

@@ -21,7 +21,7 @@ test('platform defaults and invalid paths',()=>{
 })
 function fixture(ctx){
   const base=mkdtempSync(join(tmpdir(),'weave-test-'))
-  const keys=['HOME','APPDATA','XDG_CONFIG_HOME']
+  const keys=['HOME','USERPROFILE','APPDATA','XDG_CONFIG_HOME','CODEX_HOME','CLAUDE_CONFIG_DIR']
   const original=keys.map(k=>process.env[k])
   ctx.after(()=>{
     clearJournalCache()
@@ -69,8 +69,15 @@ test('scoped latest and previous turns, nested agents, receipts and redaction',c
   insert('old-assistant',{kind:'message',role:'assistant',blocks:[{type:'text',text:'historical'}]},'old')
   insert('user',{kind:'message',role:'user',blocks:[{type:'text',text:'Fix timeout password=canary'}]},null)
   insert('turn',{kind:'turn',userItemId:'user',turnId:'two',state:'running',startedAt:5000},null)
-  insert('card',{kind:'message',role:'system',blocks:[{type:'subagent',id:'x',label:'Find bugs',state:'completed',model:'gemini-3-pro',startedAt:5500,settledAt:8500,lastMessage:'logs checked'}]})
-  insert('nested',{kind:'message',role:'system',blocks:[{type:'subagent',id:'y',label:'Confirm',state:'failed',model:'claude-opus',startedAt:6100,settledAt:7400}]},'turn','x')
+  insert('card',{kind:'message',role:'system',blocks:[{type:'subagent',id:'x',threadId:'provider-x',label:'Find bugs',state:'completed',model:'gemini-3-pro',startedAt:5500,settledAt:8500,lastMessage:'logs checked'}]})
+  insert('nested',{kind:'message',role:'system',blocks:[{type:'subagent',id:'y',label:'Confirm',state:'started',model:'claude-opus',startedAt:6100}]},'turn','x')
+  insert('nested-result',{kind:'message',role:'system',blocks:[{type:'subagent',id:'y',state:'errored',settledAt:7400,lastMessage:'Missing sample'}]},'turn','y')
+  insert('late-start',{kind:'message',role:'system',blocks:[{type:'subagent',id:'y',state:'running'}]})
+  insert('nested-again',{kind:'message',role:'system',blocks:[
+    {type:'subagent',id:'z',parentAgentId:'y',label:'Parse',state:'cancelled',startedAt:6300,settledAt:6800}
+  ]})
+  insert('self-produced',{kind:'message',role:'system',blocks:[{type:'subagent',id:'w',label:'Sort',state:'completed',startedAt:7200,settledAt:7800}]},'turn','w')
+  db.exec("UPDATE journal_items SET producer_parent_ref='provider-x' WHERE item_id='self-produced'")
   insert('reply',{kind:'message',role:'assistant',blocks:[{type:'text',text:'verification'}]},'turn','x')
   insert('test',{kind:'tool-call',name:'shell',state:'completed',input:{command:'gemini -p "review logs"'},output:{head:'do-not-include-this-content'}})
   const childID='87654321-4321-6789-abcd-123456789abc'
@@ -96,15 +103,23 @@ test('scoped latest and previous turns, nested agents, receipts and redaction',c
     assert.equal(latest.providerTurnId,'two')
     assert.equal(latest.children.length,3)
     assert.equal(latest.children[0].agent,'gemini')
+    assert.equal(latest.children[0].subagent,true)
+    assert.equal(latest.children[0].children.length,2)
     assert.equal(latest.children[0].children[0].agent,'claude')
     assert.equal(latest.children[0].children[0].state,'failed')
+    const [nested,second]=latest.children[0].children
+    assert.deepEqual([nested.task,nested.subagent,nested.started,nested.ended,nested.summary],
+      ['Confirm',true,6100,7400,'Missing sample'])
+    assert.deepEqual(nested.children.map(x=>[x.task,x.subagent,x.agent,x.state]),[['Parse',true,'claude','cancelled']])
+    assert.deepEqual([second.agent,second.task,second.subagent],['gemini','Sort',true])
+    assert.equal(latest.children[1].subagent,undefined)
     assert.equal(latest.children[1].state,'done')
     assert.equal(latest.children[1].task,'review logs')
     assert.equal(latest.children[2].detached,true)
     assert.equal(latest.children[2].orcaId,childID)
     assert.equal(latest.children[2].state,'unknown')
     const turns=listTurns('a','ws')
-    assert.deepEqual(turns.map(t=>t.childCount),[4,0])
+    assert.deepEqual(turns.map(t=>t.childCount),[6,0])
     assert.equal(listTurns('a','ws')[0].state,'working')
     assert(!JSON.stringify({turns,latest}).match(/canary|do-not-include/))
     assert.deepEqual(readFileSync(path),orig)
@@ -175,4 +190,36 @@ test('only direct children of the creator in the requested time range are return
   assert.deepEqual(rows.map(r=>r.id),['dispatch:direct'])
   assert.equal(rows[0].agent,'gemini')
   assert.equal(rows[0].verifiedDispatch,true)
+})
+
+test('Antigravity background Codex exec follows command state without a separate session',ctx=>{
+  const {path}=fixture(ctx)
+  const db=new DatabaseSync(path)
+  try{
+    db.exec(`
+      CREATE TABLE journal_chat_state(session_id TEXT,workspace_id TEXT,epoch TEXT,last_activity_at INTEGER,last_sequence INTEGER);
+      CREATE TABLE agent_session_records(session_id TEXT,record_json TEXT);
+      CREATE TABLE agent_session_tabs(tab_id TEXT,session_id TEXT);
+      CREATE TABLE journal_items(item_id TEXT,session_id TEXT DEFAULT 'parent',epoch TEXT DEFAULT 'e',provider_turn_id TEXT,
+        turn_item_id TEXT,lifecycle_state TEXT,turn_completed_at INTEGER,hidden INTEGER DEFAULT 0,turn_marker INTEGER DEFAULT 0,
+        root INTEGER DEFAULT 1,sequence INTEGER,sequence_index INTEGER DEFAULT 0,ordinal INTEGER,
+        payload_json TEXT,message_role TEXT,producer_agent_id TEXT,producer_parent_ref TEXT,kind TEXT,subagent_row INTEGER DEFAULT 0);
+      INSERT INTO journal_chat_state VALUES('parent','ws','e',8000,3);
+      INSERT INTO agent_session_records VALUES('parent','{"provider":"agy","conversationName":"Verify project"}');
+      INSERT INTO agent_session_tabs VALUES('current','parent');
+      INSERT INTO journal_items(item_id,kind,turn_marker,sequence,ordinal,payload_json)
+        VALUES('t','turn',1,1,1,'{"body":{"state":"running","startedAt":1000}}');
+    `)
+    const tool=state=>JSON.stringify({observedAt:6000,body:{name:'run_command',state,
+      input:{commandLine:'codex exec --ephemeral "Check document layout"'},output:{head:'do-not-copy'}}})
+    db.prepare("INSERT INTO journal_items(item_id,kind,turn_item_id,sequence,ordinal,payload_json) VALUES('tool','tool-call','t',2,2,?)").run(tool('running'))
+    const branch=()=>readChat('parent',undefined,'ws')
+    assert.equal(listChats('ws').length,1)
+    assert.equal(branch().agent,'antigravity')
+    assert.deepEqual(branch().children.map(c=>[c.agent,!!c.subagent,c.task,c.state]),
+      [['codex',false,'Check document layout','working']])
+    db.prepare("UPDATE journal_items SET payload_json=? WHERE item_id='tool'").run(tool('completed'))
+    assert.equal(branch().children[0].state,'done')
+    assert.doesNotMatch(JSON.stringify(branch()),/do-not-copy|--ephemeral/)
+  }finally{db.close()}
 })
